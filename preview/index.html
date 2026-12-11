@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmortalWrt - 总览 - LuCI（Smartisan OS 风格主题预览）</title>
+<link rel="stylesheet" href="../htdocs/luci-static/smartisan/cascade.css">
+<style>
+	/* Preview-only helpers. */
+	.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+	.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); padding: 1.25rem; }
+	.stat-card .k { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; font-weight: 500; color: var(--muted-foreground); }
+	.stat-card .v { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-top: .375rem; }
+	.stat-card .d { font-size: .75rem; color: var(--muted-foreground); margin-top: .25rem; }
+	.spark { width: 100%; height: 2.5rem; margin-top: .75rem; }
+	.preview-bar {
+		position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 200;
+		display: flex; gap: .25rem; padding: .25rem; background: var(--popover);
+		border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+	}
+	.preview-bar button { height: 2rem; padding: 0 .75rem; border: 0; box-shadow: none; background: transparent; font-size: .8125rem; }
+	.preview-bar button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+	.mock-note { font-size: .75rem; color: var(--muted-foreground); margin-bottom: 1rem; }
+	#view-login .smartisan-login { min-height: auto; border-radius: var(--radius-xl); }
+</style>
+<script>
+	(function () {
+		try {
+			var mode = localStorage.getItem('smartisan.theme') || 'system';
+			var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+			document.documentElement.classList.toggle('dark', dark);
+			document.documentElement.setAttribute('data-theme-mode', mode);
+		} catch (e) {}
+	})();
+</script>
+</head>
+<body>
+<div class="smartisan-shell">
+	<aside class="smartisan-sidebar" id="smartisan-sidebar">
+		<div class="smartisan-sidebar-header">
+			<a class="smartisan-brand" href="#">
+				<img class="smartisan-brand-mark" src="../htdocs/luci-static/smartisan/logo.svg" alt="">
+				<span class="smartisan-brand-text">
+					<span class="smartisan-brand-name">ImmortalWrt</span>
+					<span class="smartisan-brand-sub">Smartisan OS Style · LuCI</span>
+				</span>
+			</a>
+		</div>
+		<div class="smartisan-search">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+			<input id="smartisan-nav-filter" type="search" placeholder="搜索菜单…" autocomplete="off">
+			<kbd>Ctrl K</kbd>
+		</div>
+		<nav class="smartisan-nav" id="smartisan-nav"></nav>
+		<div class="smartisan-sidebar-footer">
+			<div class="smartisan-segmented" role="group" aria-label="外观">
+				<button type="button" data-smartisan-theme="light" aria-pressed="false"><span class="label">浅色</span></button>
+				<button type="button" data-smartisan-theme="system" aria-pressed="true"><span class="label">系统</span></button>
+				<button type="button" data-smartisan-theme="dark" aria-pressed="false"><span class="label">深色</span></button>
+			</div>
+		</div>
+	</aside>
+	<div class="smartisan-overlay" id="smartisan-overlay"></div>
+	<div class="smartisan-inset">
+		<header class="smartisan-topbar">
+			<button type="button" class="smartisan-icon-btn" id="smartisan-sidebar-toggle" aria-label="切换侧边栏">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+			</button>
+			<span class="smartisan-topbar-sep smartisan-desktop-only"></span>
+			<nav class="smartisan-breadcrumb"><span>状态</span><span class="sep">/</span><span class="current" id="crumb-current">总览</span></nav>
+			<span class="spacer"></span>
+			<div id="indicators"><span>未保存的更改: 2</span></div>
+			<button type="button" class="smartisan-icon-btn" id="smartisan-theme-toggle" aria-label="切换深色模式">
+				<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+				<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+			</button>
+		</header>
+
+		<main id="maincontent">
+			<!-- ============================== 总览 ============================== -->
+			<section id="view-overview">
+				<h2>总览</h2>
+				<p class="mock-note">设计预览 · 轻拟物光影 + 竖条纹底纹 + 锤子蓝，数据为模拟</p>
+				<div class="stat-grid">
+					<div class="stat-card">
+						<div class="k">CPU 负载 <span class="label success">正常</span></div>
+						<div class="v">0.42</div>
+						<div class="d">1 / 5 / 15 分钟平均负载</div>
+						<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline points="0,30 25,26 50,29 75,18 100,22 125,12 150,16 175,9 200,13" fill="none" stroke="var(--primary)" stroke-width="2"/></svg>
+					</div>
+					<div class="stat-card">
+						<div class="k">内存</div>
+						<div class="v">38%</div>
+						<div class="d">已用 412 MiB / 1,024 MiB</div>
+						<div class="cbi-progressbar" title="38%" style="margin-top:1rem"><div style="width:38%"></div></div>
+					</div>
+					<div class="stat-card">
+						<div class="k">WAN 吞吐</div>
+						<div class="v">↓ 86.4 <small>Mbit/s</small></div>
+						<div class="d">↑ 12.1 Mbit/s · PPPoE 已连接</div>
+						<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline points="0,34 25,20 50,26 75,10 100,18 125,8 150,20 175,12 200,16" fill="none" stroke="#3fbf4f" stroke-width="2"/></svg>
+					</div>
+					<div class="stat-card">
+						<div class="k">运行时间</div>
+						<div class="v">12 天 4 小时</div>
+						<div class="d">ImmortalWrt 25.12 · 内核 6.12</div>
+						<div style="margin-top:1rem"><span class="label">aarch64</span> <span class="label">MT7981</span></div>
+					</div>
+				</div>
+
+				<div class="cbi-section">
+					<h3>网络接口</h3>
+					<p class="cbi-section-descr">当前活动的接口与地址分配。</p>
+					<div class="table">
+						<div class="tr cbi-section-table-titles">
+							<div class="th">接口</div><div class="th">协议</div><div class="th">IPv4 地址</div>
+							<div class="th">运行时间</div><div class="th">状态</div><div class="th"></div>
+						</div>
+						<div class="tr">
+							<div class="td"><strong>wan</strong></div><div class="td">PPPoE</div>
+							<div class="td"><code>100.64.12.8/32</code></div><div class="td">12d 4h</div>
+							<div class="td"><span class="label success">已连接</span></div>
+							<div class="td cbi-section-actions"><button class="btn cbi-button">编辑</button><button class="btn cbi-button cbi-button-reset">重启</button></div>
+						</div>
+						<div class="tr">
+							<div class="td"><strong>lan</strong></div><div class="td">静态地址</div>
+							<div class="td"><code>192.168.1.1/24</code></div><div class="td">12d 4h</div>
+							<div class="td"><span class="label success">已连接</span></div>
+							<div class="td cbi-section-actions"><button class="btn cbi-button">编辑</button><button class="btn cbi-button cbi-button-reset">重启</button></div>
+						</div>
+						<div class="tr">
+							<div class="td"><strong>wg0</strong></div><div class="td">WireGuard</div>
+							<div class="td"><code>10.8.0.2/32</code></div><div class="td">—</div>
+							<div class="td"><span class="label warning">未连接</span></div>
+							<div class="td cbi-section-actions"><button class="btn cbi-button">编辑</button><button class="btn cbi-button cbi-button-apply">连接</button></div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================== 设置表单 ============================== -->
+			<section id="view-settings" hidden>
+				<h2>系统</h2>
+				<p class="mock-note">设计预览 · LuCI CBI 表单在 smartisan Card / Input / Tabs 下的样子</p>
+				<div id="tabmenu" style="display:block">
+					<ul class="tabs">
+						<li class="active"><a href="#">常规设置</a></li>
+						<li><a href="#">日志</a></li>
+						<li><a href="#">时间同步</a></li>
+						<li><a href="#">语言和界面</a></li>
+					</ul>
+				</div>
+				<div class="alert-message warning">
+					<h4>未设置密码！</h4>
+					<p>此路由器尚未设置密码，请配置 root 密码以保护 Web 界面。</p>
+				</div>
+				<form class="cbi-map" onsubmit="return false">
+					<div class="cbi-section">
+						<h3>常规设置</h3>
+						<p class="cbi-section-descr">主机名、时区与 NTP 服务器等基本系统选项。</p>
+						<div class="cbi-section-node">
+							<div class="cbi-value">
+								<label class="cbi-value-title">主机名</label>
+								<div class="cbi-value-field">
+									<input type="text" value="ImmortalWrt">
+									<div class="cbi-value-description">在局域网中标识此设备的名字。</div>
+								</div>
+							</div>
+							<div class="cbi-value">
+								<label class="cbi-value-title">时区</label>
+								<div class="cbi-value-field">
+									<select><option>Asia/Shanghai (CST-8)</option><option>UTC</option><option>Asia/Hong_Kong</option></select>
+								</div>
+							</div>
+							<div class="cbi-value">
+								<label class="cbi-value-title">启用 NTP 客户端</label>
+								<div class="cbi-value-field"><input type="checkbox" checked></div>
+							</div>
+							<div class="cbi-value">
+								<label class="cbi-value-title">界面主题</label>
+								<div class="cbi-value-field">
+									<select><option>Smartisan</option><option>Bootstrap</option><option>Argon</option></select>
+									<div class="cbi-value-description">luci.main.mediaurlbase = /luci-static/smartisan</div>
+								</div>
+							</div>
+							<div class="cbi-value">
+								<label class="cbi-value-title" for="preview-admin-password">管理密码</label>
+								<div class="cbi-value-field">
+									<div class="control-group">
+										<input id="preview-admin-password" type="password" class="cbi-input-password" value="smartisan">
+										<button type="button" class="cbi-button cbi-button-neutral" id="preview-show-password">显示</button>
+									</div>
+								</div>
+							</div>
+							<div class="cbi-value">
+								<label class="cbi-value-title">备注</label>
+								<div class="cbi-value-field"><textarea rows="3">主路由 · 书房弱电箱</textarea></div>
+							</div>
+						</div>
+					</div>
+					<div class="cbi-page-actions">
+						<button class="btn cbi-button cbi-button-reset">复位</button>
+						<button class="btn cbi-button cbi-button-save">保存</button>
+						<button class="btn cbi-button cbi-button-apply">保存并应用</button>
+					</div>
+				</form>
+			</section>
+
+			<!-- ============================== 登录 ============================== -->
+			<section id="view-login" hidden>
+				<h2>登录页</h2>
+				<p class="mock-note">设计预览 · sysauth 卡片（实际登录时整页居中）</p>
+				<div class="smartisan-login">
+					<div class="smartisan-login-card">
+						<img class="smartisan-brand-mark" src="../htdocs/luci-static/smartisan/logo.svg" alt="">
+						<h1>ImmortalWrt</h1>
+						<p class="sub">登录以继续使用 LuCI。</p>
+						<form onsubmit="return false">
+							<div class="field"><label>用户名</label><input type="text" value="root" autocomplete="username"></div>
+							<div class="field"><label>密码</label><input type="password" placeholder="密码" autocomplete="current-password"></div>
+							<button type="submit" class="btn primary">登录</button>
+						</form>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="smartisan-footer">
+			<span>由 LuCI 提供支持 / ImmortalWrt 25.12</span>
+			<span class="spacer"></span>
+			<span>luci-theme-smartisan</span>
+		</footer>
+	</div>
+</div>
+
+<div class="preview-bar" role="group" aria-label="预览页面">
+	<button type="button" data-view="overview" aria-pressed="true">总览</button>
+	<button type="button" data-view="settings" aria-pressed="false">设置表单</button>
+	<button type="button" data-view="login" aria-pressed="false">登录页</button>
+</div>
+
+<script>
+	var MENU = [
+		['dashboard', '主页', []],
+		['status', '状态', ['总览', '防火墙', '路由表', '系统日志', '内核日志', '进程', '实时流量']],
+		['system', '系统', ['系统', '管理权', '软件包', '启动项', '计划任务', '挂载点', '备份/升级', '重启']],
+		['network', '网络', ['接口', '无线', 'DHCP/DNS', '主机名', '静态路由', '防火墙', '诊断']],
+		['services', '服务', ['OpenClash', 'AdGuard Home', 'DDNS', 'UPnP', '网络唤醒']],
+		['vpn', 'VPN', ['WireGuard', 'OpenVPN']],
+		['nas', 'NAS', ['文件共享', '硬盘信息']]
+	];
+	var ICONS = {
+		dashboard: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+		status: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+		system: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/>',
+		network: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+		services: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+		vpn: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+		nas: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>'
+	};
+	var nav = document.getElementById('smartisan-nav');
+	MENU.forEach(function (group) {
+		var div = document.createElement('div');
+		div.className = 'smartisan-nav-group';
+		var label = '<span class="smartisan-menu-icon" data-icon="' + group[0] + '" aria-hidden="true">' +
+			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[group[0]] + '</svg></span>' +
+			'<span class="label">' + group[1] + '</span>';
+		if (!group[2].length) {
+			div.innerHTML = '<a href="#" class="smartisan-nav-group-label">' + label + '</a>';
+			nav.appendChild(div);
+			return;
+		}
+		div.setAttribute('data-open', group[0] === 'status' || group[0] === 'system' ? 'true' : 'false');
+		div.innerHTML =
+			'<button type="button" class="smartisan-nav-group-label">' + label +
+			'<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>' +
+			'<ul class="smartisan-nav-sub">' + group[2].map(function (item, ii) {
+				return '<li><a href="#" class="' + (group[0] === 'status' && ii === 0 ? 'active' : '') + '">' + item + '</a></li>';
+			}).join('') + '</ul>';
+		div.querySelector('button').addEventListener('click', function () {
+			div.setAttribute('data-open', div.getAttribute('data-open') === 'true' ? 'false' : 'true');
+		});
+		nav.appendChild(div);
+	});
+	nav.insertAdjacentHTML('beforeend', '<div class="smartisan-nav-empty" style="display:none">未找到结果。</div>');
+
+	function setTheme(mode) {
+		var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+		document.documentElement.classList.toggle('dark', dark);
+		document.documentElement.setAttribute('data-theme-mode', mode);
+		try { localStorage.setItem('smartisan.theme', mode); } catch (e) {}
+		document.querySelectorAll('[data-smartisan-theme]').forEach(function (b) {
+			b.setAttribute('aria-pressed', b.getAttribute('data-smartisan-theme') === mode);
+		});
+	}
+	setTheme(document.documentElement.getAttribute('data-theme-mode') || 'system');
+	document.querySelectorAll('[data-smartisan-theme]').forEach(function (b) {
+		b.addEventListener('click', function () { setTheme(b.getAttribute('data-smartisan-theme')); });
+	});
+	document.getElementById('smartisan-theme-toggle').addEventListener('click', function () {
+		setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+	});
+	document.getElementById('smartisan-sidebar-toggle').addEventListener('click', function () {
+		var root = document.documentElement;
+		if (innerWidth < 1024) root.setAttribute('data-sidebar', root.getAttribute('data-sidebar') === 'open' ? '' : 'open');
+		else root.setAttribute('data-sidebar', root.getAttribute('data-sidebar') === 'collapsed' ? '' : 'collapsed');
+	});
+	document.getElementById('smartisan-overlay').addEventListener('click', function () {
+		document.documentElement.setAttribute('data-sidebar', '');
+	});
+
+	var filter = document.getElementById('smartisan-nav-filter');
+	document.addEventListener('keydown', function (ev) {
+		if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+			ev.preventDefault();
+			document.documentElement.setAttribute('data-sidebar', innerWidth < 1024 ? 'open' : '');
+			filter.focus();
+			filter.select();
+		}
+	});
+	filter.addEventListener('input', function () {
+		var q = filter.value.trim().toLowerCase(), any = false;
+		document.querySelectorAll('.smartisan-nav-group').forEach(function (group) {
+			var labelMatch = group.querySelector('.label').textContent.toLowerCase().includes(q);
+			var links = group.querySelectorAll('.smartisan-nav-sub a');
+			var visible = !links.length && labelMatch ? 1 : 0;
+			links.forEach(function (a) {
+				var show = labelMatch || a.textContent.toLowerCase().includes(q);
+				a.parentNode.style.display = show ? '' : 'none';
+				if (show) visible++;
+			});
+			group.style.display = visible ? '' : 'none';
+			group.toggleAttribute('data-search-open', Boolean(q && visible));
+			if (visible) any = true;
+		});
+		document.querySelector('.smartisan-nav-empty').style.display = any ? 'none' : '';
+	});
+	document.getElementById('preview-show-password').addEventListener('click', function () {
+		var input = document.getElementById('preview-admin-password');
+		input.type = input.type === 'password' ? 'text' : 'password';
+		this.textContent = input.type === 'password' ? '显示' : '隐藏';
+	});
+
+	document.querySelectorAll('.preview-bar button').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			['overview', 'settings', 'login'].forEach(function (v) {
+				document.getElementById('view-' + v).hidden = v !== btn.getAttribute('data-view');
+			});
+			document.querySelectorAll('.preview-bar button').forEach(function (b) {
+				b.setAttribute('aria-pressed', b === btn);
+			});
+			document.getElementById('crumb-current').textContent = btn.textContent;
+			window.scrollTo(0, 0);
+		});
+	});
+</script>
+</body>
+</html>
