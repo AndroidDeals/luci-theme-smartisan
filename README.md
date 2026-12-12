@@ -3,7 +3,7 @@
 <h1 align="center">Smartisan for LuCI</h1>
 
 <p align="center">把 Smartisan OS 的细腻手感，带回路由器管理界面。</p>
-<p align="center">2.1.1 · OpenWrt / ImmortalWrt 25.12 · 日间 / 系统 / 夜间</p>
+<p align="center">2.1.2 · OpenWrt / ImmortalWrt 25.12 · 日间 / 系统 / 夜间</p>
 <p align="center"><a href="https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest">下载安装包与安装说明</a></p>
 
 Smartisan 是一款基于 [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) 修改的 LuCI 主题。它沿用 MaoFan 的分组导航思路，用红底白锤、线框图标和细竖纹背景，搭配带有轻微高光的按钮与开关。
@@ -37,15 +37,25 @@ Smartisan 是一款基于 [huladabang/luci-theme-maofan](https://github.com/hula
 
 面向采用 **ucode 模板**的 OpenWrt / ImmortalWrt 25.12，依赖 `luci-base`。已在星云 Max 上安装验证。第三方插件自带的样式可能与主题有所不同。
 
-### APK 安装（推荐）
+### 在线安装或升级（推荐）
 
-从 [Releases](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest) 下载 `.apk`，核对 `SHA256SUMS` 后上传到路由器的 `/tmp/`，通过 SSH 在路由器上执行：
+通过 SSH 在路由器上执行，需能访问 GitHub。脚本核对公钥指纹、SHA-256 和 APK 签名，使用本地依赖安装，不更新软件源。默认保留当前外观。
 
 ```sh
-apk add --allow-untrusted /tmp/luci-theme-smartisan-2.1.1-r1.apk
+wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/online-install.sh && sh /tmp/smartisan.sh
 ```
 
-在「系统 → 系统 → 语言和界面」选择 **Smartisan**，保存并应用。卸载前先切换到其他已安装主题，再运行 `apk del luci-theme-smartisan`。
+在「系统 → 系统 → 语言和界面」选择 **Smartisan**，保存并应用。也可在命令末尾添加 `--activate`。已有主题文件会备份到脚本提示的 `/tmp/` 临时目录，重启后清除。卸载前先切换到其他已安装主题，再运行 `apk del luci-theme-smartisan`。
+
+### LuCI 网页上传（首次需导入公钥）
+
+在线安装默认只临时信任本项目公钥。要从网页上传签名 APK，请从 [Releases](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest) 下载 `online-install.sh` 至路由器 `/tmp/`，执行 `sh /tmp/online-install.sh --import-key`，然后在软件包管理页面上传 **v2.1.2 或更新版本**的 `.apk`。
+
+这会将 [AndroidDeals 公钥](keys/androiddeals-smartisan.pem) 加入系统信任目录，对该密钥签名的所有软件包生效。离线时可直接核对公钥文件的 SHA-256 后复制到 `/etc/apk/keys/androiddeals-smartisan.pem`。如需撤销，删除该文件。固件更新后若公钥丢失，请重新导入。
+
+```text
+e86f02c2ee2f1d9f5dc68cb2729d51f359da298e5c5999958134354d519861f1
+```
 
 ### 手动安装（与 APK 二选一）
 

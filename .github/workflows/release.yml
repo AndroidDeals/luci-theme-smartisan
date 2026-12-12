@@ -1,0 +1,43 @@
+name: Signed LuCI release
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and verify signed noarch APK
+        env:
+          SMARTISAN_APK_KEY: ${{ secrets.SMARTISAN_APK_KEY }}
+        run: |
+          set -eu
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -n "$SMARTISAN_APK_KEY"
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SMARTISAN_APK_KEY" > "$key"
+          unset SMARTISAN_APK_KEY
+          openssl pkey -in "$key" -pubout | cmp - keys/androiddeals-smartisan.pem
+          grep -F "pin=$(sha256sum keys/androiddeals-smartisan.pem | cut -d' ' -f1)" online-install.sh
+          sh -n online-install.sh
+          mkdir dist
+          docker run --rm --network none -v "$PWD:/src:ro" -w /src \
+            -v "$key:/signing.key:ro" -v "$PWD/dist:/dist" \
+            alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc \
+            sh scripts/package.sh "$GITHUB_REF_NAME"
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Smartisan for LuCI ${GITHUB_REF_NAME#v}" --notes-file docs/release.md dist/*
