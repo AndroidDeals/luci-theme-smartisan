@@ -4,6 +4,7 @@
 
 <p align="center">把 Smartisan OS 的细腻手感，带回路由器管理界面。</p>
 <p align="center">2.1.0 · OpenWrt / ImmortalWrt 25.12 · 日间 / 系统 / 夜间</p>
+<p align="center"><a href="https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest">下载安装包与安装说明</a></p>
 
 Smartisan 是一款基于 [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) 修改的 LuCI 主题。它沿用 MaoFan 的分组导航思路，用红底白锤、线框图标和细竖纹背景，搭配带有轻微高光的按钮与开关。
 
@@ -36,7 +37,19 @@ Smartisan 是一款基于 [huladabang/luci-theme-maofan](https://github.com/hula
 
 面向采用 **ucode 模板**的 OpenWrt / ImmortalWrt 25.12，依赖 `luci-base`。已在星云 Max 上安装验证。第三方插件自带的样式可能与主题有所不同。
 
-在电脑上运行以下命令，把 `192.168.1.1` 换成路由器地址。脚本默认安装并启用 Smartisan。
+### APK 安装（推荐）
+
+从 [Releases](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest) 下载 `.apk`，核对 `SHA256SUMS` 后上传到路由器的 `/tmp/`，通过 SSH 在路由器上执行：
+
+```sh
+apk add --allow-untrusted /tmp/luci-theme-smartisan-2.1.0-r1.apk
+```
+
+在「系统 → 系统 → 语言和界面」选择 **Smartisan**，保存并应用。卸载前先切换到其他已安装主题，再运行 `apk del luci-theme-smartisan`。
+
+### 手动安装（与 APK 二选一）
+
+可按 Release 说明使用 `manual.tar.gz`，或在电脑上运行以下命令，把 `192.168.1.1` 换成路由器地址。脚本默认安装并启用 Smartisan。
 
 ```sh
 git clone https://github.com/AndroidDeals/luci-theme-smartisan.git
