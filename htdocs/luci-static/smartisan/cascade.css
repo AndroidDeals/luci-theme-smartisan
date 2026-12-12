@@ -51,6 +51,9 @@
 	--menu-inset: .625rem;
 	--menu-icon-size: 1.75rem;
 	--menu-label-gap: .625rem;
+	--field-width: 28rem;
+	--field-action: 2.5rem;
+	--field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6' fill='none' stroke='%23586373' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
 	--shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 	--shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -355,7 +358,7 @@ input[type="submit"].cbi-button-apply {
 	display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end;
 	padding-top: 1rem; margin-top: 1rem;
 }
-.cbi-page-actions .cbi-button-apply { order: 3; }
+.cbi-page-actions > :is(.cbi-button-apply, .cbi-dropdown) { order: 3; }
 .cbi-page-actions .cbi-button-save { order: 2; }
 .cbi-page-actions .cbi-button-reset { order: 1; margin-right: auto; }
 
@@ -373,11 +376,7 @@ input[type="time"], input[type="datetime-local"], select, textarea, .cbi-input-t
 	transition: border-color .15s ease, box-shadow .15s ease;
 }
 textarea { min-height: 4rem; width: 100%; font-family: var(--font-mono); font-size: .8125rem; }
-select {
-	appearance: none; padding-right: 2rem; cursor: pointer;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-	background-repeat: no-repeat; background-position: right .5rem center;
-}
+select { cursor: pointer; }
 input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 input:focus, select:focus, textarea:focus {
 	outline: none; border-color: var(--ring);
@@ -396,11 +395,13 @@ input[type="file"] { font: inherit; font-size: .875rem; }
 
 /* ------------------------------------------------------- cards & sections */
 /* LuCI .cbi-section  ==  smartisan Card */
-.cbi-map { display: grid; gap: 1.5rem; }
+.cbi-map, .cbi-tabcontainer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.cbi-map > :is(h2, .cbi-map-descr, .cbi-tabmenu), .cbi-tabcontainer > .cbi-tabmenu { margin-bottom: 0; }
+.cbi-map > h2 + .cbi-map-descr { margin-top: -.5rem; }
 .cbi-section, fieldset.cbi-section, .panel, .card {
 	background: var(--card); color: var(--card-foreground);
 	border: 1px solid var(--border); border-radius: var(--radius-xl);
-	box-shadow: var(--shadow-xs); padding: 1.5rem; margin: 0 0 1.5rem;
+	box-shadow: var(--shadow-xs); padding: 1.25rem; margin: 0 0 1rem;
 }
 .cbi-map > .cbi-section { margin-bottom: 0; }
 .cbi-section > h3, .cbi-section > legend, fieldset > legend {
@@ -411,23 +412,37 @@ input[type="file"] { font: inherit; font-size: .875rem; }
 .cbi-section-node { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .cbi-section, .cbi-tblsection, .cbi-tabcontainer { min-width: 0; }
 .cbi-value {
-	display: grid; grid-template-columns: minmax(10rem, 18rem) 1fr;
+	display: grid; grid-template-columns: minmax(10rem, 26%) minmax(0, 1fr);
 	gap: .5rem 1.5rem; align-items: start;
 	padding: .875rem 0; border-bottom: 1px solid var(--border);
 }
 .cbi-value:last-child { border-bottom: 0; padding-bottom: 0; }
 .cbi-value:first-child { padding-top: .25rem; }
+.cbi-value > .cbi-section:only-child {
+	grid-column: 1 / -1; margin: 0; padding: 0; border: none; box-shadow: none;
+}
+.cbi-value-field > .control-group:has(> .cbi-input-password) { width: min(100%, var(--field-width)); }
 .cbi-value-title { padding-top: .4375rem; font-size: .875rem; font-weight: 500; }
 .cbi-value-field { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .cbi-value-field > input[type="text"], .cbi-value-field > input[type="password"],
-.cbi-value-field > select, .cbi-value-field > .cbi-dropdown { flex: 1 1 16rem; max-width: 28rem; }
-.cbi-value-field .cbi-value-description { flex-basis: 100%; }
-.cbi-dynlist { display: grid; gap: .5rem; width: 100%; max-width: 28rem; }
+.cbi-value-field > select, .cbi-value-field > .cbi-dropdown { flex: 1 1 16rem; max-width: var(--field-width); }
+/* LuCI wraps input widgets in a data-idref element. Leave compound fields alone. */
+.cbi-value-field > div[data-idref]:has(> :is(select.cbi-input-select, input.cbi-input-text):only-child) {
+	flex: 1 1 16rem; min-width: 0; max-width: var(--field-width);
+}
+.cbi-value-field > div[data-idref] > :is(select.cbi-input-select, input.cbi-input-text):only-child { width: 100%; }
+.cbi-value-field .cbi-value-description { flex-basis: 100%; margin-top: 0; }
+.cbi-value-field > .control-group:has(> button + button) { flex-wrap: wrap; gap: .5rem; }
+.cbi-dynlist {
+	--list-action-width: var(--field-action);
+	display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; width: 100%; max-width: var(--field-width);
+}
 .cbi-dynlist .item { display: flex; gap: .5rem; align-items: center; }
 .cbi-dynlist .item input { flex: 1; }
 
 /* Keep LuCI's password and list controls together, including at narrow widths. */
 .control-group, .cbi-dynlist > .add-item { display: inline-flex; max-width: 100%; }
+.cbi-dynlist > .add-item { width: 100%; min-width: 0; }
 .cbi-dynlist > .add-item > input.cbi-input-text,
 .control-group > input.cbi-input-password {
 	flex: 1; min-width: 0; border-radius: var(--radius-md) 0 0 var(--radius-md);
@@ -436,19 +451,28 @@ input[type="file"] { font: inherit; font-size: .875rem; }
 .control-group:has(> input.cbi-input-password) > .cbi-button-neutral {
 	margin-left: -1px; border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
+.cbi-dynlist > .add-item > .cbi-button-add {
+	flex: 0 0 var(--list-action-width); align-self: stretch; height: auto; padding: 0;
+	font-size: 1rem;
+}
 .cbi-dynlist > .item {
-	position: relative; min-height: 2.25rem; padding: .375rem 2.25rem .375rem .625rem;
+	position: relative; min-width: 0; min-height: 2.25rem; padding: .375rem calc(var(--list-action-width) + .5rem) .375rem .75rem;
 	background: var(--card); border: 1px solid var(--input); border-radius: var(--radius-md);
 	overflow-wrap: anywhere;
 }
 .cbi-dynlist > .item::after {
-	content: "×"; position: absolute; inset: 0 0 0 auto; width: 2rem; display: grid;
-	place-items: center; border-left: 1px solid var(--input); cursor: pointer;
+	content: "×"; position: absolute; inset: 0 -1px 0 auto; width: var(--list-action-width); display: grid;
+	place-items: center; border-left: 1px solid var(--input); border-right: 1px solid transparent;
+	border-radius: 0 var(--radius-md) var(--radius-md) 0; font-size: 1rem; cursor: pointer;
 }
 .cbi-dynlist > .item:hover::after { color: var(--destructive); }
 .cbi-dynlist > .item.dragging { opacity: .5; }
 .cbi-dynlist .drag-over { outline: 2px solid var(--ring); outline-offset: -2px; }
-.cbi-dynlist > .add-item > .cbi-dropdown { flex: 1; }
+.cbi-dynlist > .add-item > .cbi-dropdown { flex: 1; padding-inline-end: 0; }
+.cbi-dynlist > .add-item > .cbi-dropdown > .open {
+	flex: 0 0 calc(var(--list-action-width) - 1px); align-self: stretch;
+	margin-block: -.375rem; border-inline-start: 1px solid var(--input);
+}
 
 /* ------------------------------------------------------------------ tabs */
 /* smartisan Tabs */
@@ -459,17 +483,16 @@ ul.tabs, .cbi-tabmenu {
 	background: var(--muted); border-radius: var(--radius-lg); color: var(--muted-foreground);
 }
 #tabmenu ul.tabs { margin-bottom: 0; }
-ul.tabs li, .cbi-tabmenu li { margin: 0; }
+ul.tabs li, .cbi-tabmenu li { display: flex; min-width: 0; margin: 0; }
 ul.tabs li a, .cbi-tabmenu li a {
-	display: inline-flex; align-items: center; height: 1.875rem; padding: 0 .75rem;
+	display: inline-flex; align-items: center; justify-content: center; min-height: 2rem; padding: .25rem .75rem;
 	border-radius: var(--radius-md); font-size: .875rem; font-weight: 500;
-	color: var(--muted-foreground); white-space: nowrap;
+	color: var(--muted-foreground); overflow-wrap: anywhere; text-align: center;
 }
 ul.tabs li a:hover, .cbi-tabmenu li a:hover { color: var(--foreground); text-decoration: none; }
 ul.tabs li.active a, .cbi-tabmenu li.cbi-tab a, .cbi-tabmenu li.active a {
 	background: var(--background); color: var(--foreground); box-shadow: var(--shadow-xs);
 }
-.cbi-tabcontainer { display: grid; gap: 1.5rem; }
 .cbi-tabcontainer > .cbi-section { margin-bottom: 0; }
 [data-tab-title]:not([data-tab-active="true"]) { display: none; }
 
@@ -480,6 +503,8 @@ ul.tabs li.active a, .cbi-tabmenu li.cbi-tab a, .cbi-tabmenu li.active a {
 	display: table;
 }
 .table .tr, table tr { display: table-row; }
+.table :is(.td, .th), table :is(td, th) { float: none; }
+.table :is(.td, .th).right, table :is(td, th).right { text-align: right; }
 .table .th, .table .td, table th, table td {
 	display: table-cell; padding: .625rem .75rem; vertical-align: middle;
 	border-bottom: 1px solid var(--border); text-align: left;
@@ -490,6 +515,17 @@ ul.tabs li.active a, .cbi-tabmenu li.cbi-tab a, .cbi-tabmenu li.active a {
 }
 .table .tr:hover .td, table tbody tr:hover td { background: color-mix(in oklch, var(--muted) 50%, transparent); }
 .table .tr.placeholder .td { color: var(--muted-foreground); text-align: center; padding: 2rem 1rem; }
+/* LuCI inserts a single cell without colspan while a table is empty. */
+.table:has(.tr.placeholder:only-child), .table:has(> .tr.placeholder:last-child:nth-child(2)) {
+	display: block; overflow: visible;
+}
+.table:has(.tr.placeholder:only-child) > :is(thead, tbody),
+.table:has(> .tr.placeholder:last-child:nth-child(2)) > .tr:first-child { display: block; }
+.table:has(.tr.placeholder:only-child) > thead { overflow-x: auto; }
+.table:has(> .tr.placeholder:last-child:nth-child(2)) > .tr:first-child { overflow-x: auto; }
+.table .tr.placeholder:only-child, .table > .tr.placeholder:nth-child(2):last-child,
+.table .tr.placeholder > .td:only-child { display: block; width: 100%; white-space: normal; }
+.table .tr.placeholder .td em { font-style: normal; }
 .cbi-section-table .td.cbi-section-actions, .td.cbi-section-actions {
 	white-space: nowrap; text-align: right;
 }
@@ -525,17 +561,19 @@ ul.tabs li.active a, .cbi-tabmenu li.cbi-tab a, .cbi-tabmenu li.active a {
 /* -------------------------------------------------------------- progress */
 /* smartisan Progress */
 .cbi-progressbar {
-	position: relative; height: .5rem; min-width: 8rem; overflow: hidden;
-	background: var(--secondary); border-radius: 999px;
+	position: relative; display: grid; align-items: center; isolation: isolate;
+	min-width: 0; min-height: 1.625rem; overflow: hidden;
+	background: var(--progress-track); border: 1px solid var(--border); border-radius: var(--radius-md);
 }
 .cbi-progressbar > div {
-	height: 100%; background: var(--primary); border-radius: 999px;
+	position: absolute; inset: 0 auto 0 0; min-width: 0; max-width: 100%; overflow: hidden;
+	background: var(--progress-fill); border-radius: var(--radius-sm); color: transparent;
 	transition: width .3s ease;
 }
 .cbi-progressbar::after {
-	content: attr(title); position: absolute; inset: 0;
-	display: grid; place-items: center; font-size: .625rem; font-weight: 500;
-	color: var(--muted-foreground); mix-blend-mode: difference; color: #fff;
+	content: attr(title); position: relative; padding: .125rem .375rem;
+	font-size: .75rem; line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums;
+	text-align: center; overflow-wrap: anywhere; color: var(--progress-text);
 }
 
 /* ----------------------------------------------------- dropdowns & modal */
@@ -546,8 +584,21 @@ ul.tabs li.active a, .cbi-tabmenu li.cbi-tab a, .cbi-tabmenu li.active a {
 	border: 1px solid var(--input); border-radius: var(--radius-md);
 	background: transparent; box-shadow: var(--shadow-xs); font-size: .875rem;
 }
-.cbi-dropdown > .open, .cbi-dropdown > .more { flex-shrink: 0; color: var(--muted-foreground); }
-.cbi-dropdown > .open { margin-inline-start: auto; }
+.cbi-dropdown { padding-inline-end: 0; }
+/* Hidden value storage also serves as LuCI's focus sentinel. Keep it out of the flex gap. */
+.cbi-dropdown > div:last-child:has(> input[type="hidden"]), .cbi-dropdown > div:last-child:empty {
+	position: absolute; width: 0; height: 0;
+}
+.cbi-dropdown > .more { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted-foreground); }
+.cbi-dropdown > .open {
+	display: flex; align-items: center; justify-content: center; flex: none; width: var(--field-action); min-height: 1rem;
+	margin-inline-start: auto; font-size: 0; color: var(--muted-foreground);
+}
+.cbi-dropdown > .open::before {
+	content: ""; width: 1rem; height: 1rem; pointer-events: none;
+	background: currentColor; mask: var(--field-chevron) center / contain no-repeat;
+}
+.cbi-dropdown[open] > .open::before { transform: rotate(180deg); }
 .cbi-dropdown > ul:not(.dropdown) {
 	display: flex; gap: .5rem; min-width: 0; margin: 0; padding: 0; list-style: none;
 }
@@ -668,6 +719,7 @@ html.dark .smartisan-login { background: var(--background); }
 /* -------------------------------------------------------------- responsive */
 .smartisan-mobile-only { display: none; }
 @media (max-width: 1023px) {
+	.cbi-value-field { --field-width: 100%; }
 	.smartisan-sidebar {
 		position: fixed; left: 0; top: 0; transform: translateX(-100%); visibility: hidden;
 		width: min(var(--sidebar-width), calc(100vw - 3rem));
@@ -690,6 +742,15 @@ html.dark .smartisan-login { background: var(--background); }
 	.mobile-hide { display: none !important; }
 	.table, table { display: block; overflow-x: auto; }
 	.table .tr, table tr { display: table-row; }
+}
+@media (max-width: 480px) {
+	:is(ul.tabs, .cbi-tabmenu):has(> li:nth-child(4)) {
+		display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	:is(ul.tabs, .cbi-tabmenu) > li > a { width: 100%; min-height: 2.25rem; }
+	.cbi-value-field > br:has(+ .control-group) { display: none; }
+	.cbi-value-field > .control-group:has(> button + button) { width: 100%; }
+	.cbi-value-field > .control-group:has(> button + button) > button { flex: 1 1 auto; padding-inline: .5rem; }
 }
 @media (min-width: 1024px) { .mobile-show { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
@@ -722,6 +783,22 @@ html.dark .smartisan-login { background: var(--background); }
 	--muted-foreground: #7f7f7f;
 	--accent: #eef3fe;
 	--accent-foreground: #333333;
+	--action-primary: #315bb0;
+	--action-primary-light: #3d67ba;
+	--action-primary-hover: #294e99;
+	--action-primary-text: #fff;
+	--action-secondary: #eaf0fc;
+	--action-secondary-hover: #dbe6fa;
+	--action-secondary-text: #244780;
+	--action-secondary-border: #b3c5e6;
+	--action-danger: #ac363e;
+	--action-danger-hover: #902c33;
+	--progress-track: #f0f2f6;
+	--progress-fill: #adc6f0;
+	--progress-text: #172c4e;
+	--link-up-bg: #e2f2e8;
+	--link-up-text: #205f3b;
+	--link-up-border: #a9d3b9;
 	--destructive: #d64545;
 	--success: #3fbf4f;
 	--warning: #d9a441;
@@ -757,6 +834,23 @@ html.dark, html[data-darkmode="true"] {
 	--muted-foreground: #aeaeb2;
 	--accent: #2f3c5c;
 	--accent-foreground: #ffffff;
+	--action-primary: #91b5f3;
+	--field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6' fill='none' stroke='%23c3cad5' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	--action-primary-light: #a7c5fb;
+	--action-primary-hover: #b6d0ff;
+	--action-primary-text: #142744;
+	--action-secondary: #344665;
+	--action-secondary-hover: #40567a;
+	--action-secondary-text: #e3edff;
+	--action-secondary-border: #687fa6;
+	--action-danger: #a4343c;
+	--action-danger-hover: #be424c;
+	--progress-track: #252830;
+	--progress-fill: #3d5c89;
+	--progress-text: #f2f6ff;
+	--link-up-bg: #263d32;
+	--link-up-text: #b6e7c7;
+	--link-up-border: #567e65;
 	--border: rgb(255 255 255 / 0.12);
 	--input: rgb(255 255 255 / 0.18);
 	--sidebar: #242426;
@@ -795,7 +889,7 @@ html.dark .smartisan-brand:hover { background: rgb(255 255 255 / 0.06); }
 	box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.08);
 }
 html.dark .smartisan-search input[type="search"] { background: #1c1c1e; }
-.smartisan-search kbd { background: #f2f2f2; color: #7f7f7f; }
+.smartisan-search kbd { background: var(--secondary); color: var(--muted-foreground); }
 .smartisan-nav-group-label > .label, .smartisan-segmented .label {
 	padding: 0; border: 0; background: none; color: inherit; box-shadow: none;
 	font: inherit;
@@ -912,26 +1006,25 @@ html.dark .smartisan-footer { border-top-color: rgb(255 255 255 / 0.1); }
 .btn:active, button:active, .cbi-button:active {
 	transform: none; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.16);
 }
-.btn.primary, .cbi-button-apply, .cbi-button-save, .cbi-button-positive {
-	background: linear-gradient(180deg, #5b87eb, #5883eb);
-	border-color: #4a74d6; color: #ffffff;
-	text-shadow: 0 -1px 0 rgb(0 0 0 / 0.15);
-	box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(71 114 230 / 0.4);
+:is(.btn.primary, .cbi-button-apply, .cbi-button-positive) {
+	background: linear-gradient(180deg, var(--action-primary-light), var(--action-primary));
+	border-color: var(--action-primary); color: var(--action-primary-text);
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), var(--shadow-xs);
 }
-.btn.primary:hover, .cbi-button-apply:hover, .cbi-button-save:hover, .cbi-button-positive:hover {
-	background: linear-gradient(180deg, #6490ee, #5b87eb); color: #ffffff;
+:is(.btn.primary, .cbi-button-apply, .cbi-button-positive):hover {
+	background: var(--action-primary-hover); color: var(--action-primary-text);
 }
-.btn.primary:active, .cbi-button-apply:active, .cbi-button-save:active {
-	background: #4772e6; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.2);
+.cbi-button-save {
+	background: var(--action-secondary); border-color: var(--action-secondary-border);
+	color: var(--action-secondary-text); box-shadow: var(--shadow-xs);
 }
-.btn.danger, .cbi-button-remove, .cbi-button-negative {
-	background: linear-gradient(180deg, #e35d5d, #d64545);
-	border-color: #c23a3a; color: #ffffff; text-shadow: 0 -1px 0 rgb(0 0 0 / 0.15);
+.cbi-button-save:hover { background: var(--action-secondary-hover); color: var(--action-secondary-text); }
+:is(.btn.danger, .cbi-button-remove, .cbi-button-negative) {
+	background: var(--action-danger); border-color: var(--action-danger); color: #fff;
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), var(--shadow-xs);
 }
-.btn.danger:hover, .cbi-button-remove:hover, .cbi-button-negative:hover {
-	background: linear-gradient(180deg, #e86a6a, #da5050); color: #ffffff;
-}
-.cbi-button-reset:hover { background: linear-gradient(180deg, #e35d5d, #d64545); color: #ffffff; }
+:is(.btn.danger, .cbi-button-remove, .cbi-button-negative):hover,
+.cbi-button-reset:hover { background: var(--action-danger-hover); color: #fff; }
 
 /* ------------------------------------------------------------------ forms */
 input[type="text"], input[type="password"], input[type="number"], input[type="email"],
@@ -943,6 +1036,17 @@ input[type="time"], input[type="datetime-local"], select, textarea {
 :where(html.dark) :is(input[type="text"], input[type="password"], input[type="number"], input[type="email"],
 input[type="url"], input[type="search"], input[type="tel"], input[type="date"], input[type="time"],
 input[type="datetime-local"], select, textarea) { background: #1c1c1e; color: #f2f2f2; }
+@media (forced-colors: none) {
+	select:not([multiple]):is(:not([size]), [size="0"], [size="1"]) {
+		appearance: none; padding-inline-end: var(--field-action); min-width: 0; text-overflow: ellipsis;
+		background-image: var(--field-chevron); background-repeat: no-repeat; background-size: 1rem 1rem;
+		background-position: right calc((var(--field-action) - 1rem) / 2) center;
+	}
+	select:dir(rtl):not([multiple]) { background-position: left calc((var(--field-action) - 1rem) / 2) center; }
+}
+.cbi-dropdown:not(.btn):is([open], :focus-visible) {
+	border-color: #5985eb; outline: 2px solid var(--ring); outline-offset: 1px;
+}
 input:focus, select:focus, textarea:focus {
 	border-color: #5985eb;
 	box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.05), 0 0 0 3px rgb(89 133 235 / 0.25);
@@ -984,16 +1088,18 @@ input[type="radio"]:checked::after {
 /* ---------------------------------------------------------- cards & lists */
 .cbi-section, fieldset.cbi-section, .panel, .card {
 	border-radius: var(--radius-lg); border-color: #e2e2e2;
-	box-shadow: 0 4px 2px rgb(0 0 0 / 0.05), inset 0 1px 0 #ffffff;
+	box-shadow: var(--shadow-xs), inset 0 1px 0 #ffffff;
 }
 html.dark .cbi-section, html.dark .panel, html.dark .card {
-	border-color: rgb(255 255 255 / 0.1); box-shadow: 0 4px 2px rgb(0 0 0 / 0.25);
+	border-color: rgb(255 255 255 / 0.1); box-shadow: 0 2px 4px rgb(0 0 0 / .14);
 }
 .cbi-value { border-bottom-color: #eeeeee; }
 html.dark .cbi-value { border-bottom-color: rgb(255 255 255 / 0.07); }
 .cbi-value-title { color: #333333; }
 html.dark .cbi-value-title { color: #f2f2f2; }
-.cbi-value-description, .cbi-section-descr { color: #7f7f7f; }
+.cbi-value-description, .cbi-section-descr { color: #696969; }
+html.dark :is(.cbi-value-description, .cbi-section-descr) { color: #babac0; }
+html.dark input[type="checkbox"]:not(:checked) { background: #545459; border-color: #707078; }
 
 /* inset segmented tabs */
 ul.tabs, .cbi-tabmenu {
@@ -1001,14 +1107,15 @@ ul.tabs, .cbi-tabmenu {
 	box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.12); color: #636363;
 }
 html.dark ul.tabs, html.dark .cbi-tabmenu { background: #1c1c1e; color: #aeaeb2; }
-ul.tabs li a, .cbi-tabmenu li a { height: 1.8rem; color: #636363; }
+ul.tabs li a, .cbi-tabmenu li a { color: #535353; }
 html.dark ul.tabs li a, html.dark .cbi-tabmenu li a { color: #aeaeb2; }
 ul.tabs li.active a, .cbi-tabmenu li.cbi-tab a, .cbi-tabmenu li.active a {
 	background: linear-gradient(180deg, #ffffff, #f2f2f2); color: #333333;
 	box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), inset 0 1px 0 #ffffff;
 }
-html.dark ul.tabs li.active a, html.dark .cbi-tabmenu li.cbi-tab a {
+html.dark ul.tabs li.active a, html.dark .cbi-tabmenu li:is(.cbi-tab, .active) a {
 	background: linear-gradient(180deg, #48484a, #3a3a3c); color: #ffffff;
+	box-shadow: 0 1px 3px rgb(0 0 0 / .32), inset 0 1px 0 rgb(255 255 255 / .12);
 }
 
 /* ------------------------------------------------------------------ table */
@@ -1051,25 +1158,29 @@ html.dark .alert-message.error { background: #402626; color: #f0b4b4; border-col
 html.dark .alert-message.success { background: #22392a; color: #a9e5b4; border-color: #33523d; }
 html.dark .alert-message.info { background: #26314d; color: #dbe7ff; border-color: #3a4a73; }
 
-/* --------------------------------------------------------------- progress */
-.cbi-progressbar {
-	height: 0.75rem; background: #e4e4e4; border: 1px solid #d5d5d5;
-	box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.14);
+/* Keep status rows and their separators the full width, even on mobile. */
+:is(table, .table):has(.cbi-progressbar[role="progressbar"]) {
+	display: table; table-layout: fixed; overflow-wrap: anywhere;
 }
-html.dark .cbi-progressbar { background: #1c1c1e; border-color: rgb(255 255 255 / 0.12); }
-.cbi-progressbar > div {
-	background:
-		repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 8px, transparent 8px 16px),
-		linear-gradient(180deg, #6b93ee, #5985eb);
-	box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
-}
+:is(table, .table):has(.cbi-progressbar[role="progressbar"]) .td { padding-block: .5rem; }
 
 /* -------------------------------------------------------- dropdown, modal */
-.cbi-dropdown {
+.cbi-dropdown:where(:not(.btn, .cbi-button)) {
 	background: linear-gradient(180deg, #ffffff, #f7f7f7);
 	box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgb(0 0 0 / 0.1);
 }
-html.dark .cbi-dropdown { background: linear-gradient(180deg, #48484a, #3a3a3c); }
+html.dark .cbi-dropdown:where(:not(.btn, .cbi-button)) {
+	background: linear-gradient(180deg, #48484a, #3a3a3c); box-shadow: var(--shadow-xs);
+}
+.cbi-dropdown:is(.cbi-button-apply, .cbi-button-positive, .cbi-button-negative) { padding-inline-end: 0; }
+.cbi-dropdown:is(.cbi-button-apply, .cbi-button-positive, .cbi-button-negative) > .open {
+	align-self: stretch; color: inherit; margin-block: -.375rem;
+	border-inline-start: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.cbi-dropdown:is(.cbi-button-apply, .cbi-button-positive, .cbi-button-negative) > .open:hover {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
 .cbi-dropdown ul.dropdown, ul.dropdown-menu {
 	border-radius: var(--radius-lg); padding: var(--radius-sm);
 	box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
@@ -1077,13 +1188,39 @@ html.dark .cbi-dropdown { background: linear-gradient(180deg, #48484a, #3a3a3c);
 .cbi-dropdown ul.dropdown li, ul.dropdown-menu li { border-radius: var(--radius-md); padding: 0.5rem 0.625rem; }
 .cbi-dropdown ul.dropdown li:hover, .cbi-dropdown ul.dropdown li.focus,
 ul.dropdown-menu li:hover, ul.dropdown-menu li.active {
-	background: linear-gradient(180deg, #5b87eb, #5883eb); color: #ffffff;
+	background: var(--action-secondary); color: var(--action-secondary-text);
 }
 .modal { box-shadow: 0 16px 48px rgb(0 0 0 / 0.28); }
 .cbi-tooltip { background: #333333; }
 .ifacebox { box-shadow: 0 4px 2px rgb(0 0 0 / 0.05); }
 .ifacebox-head { background: linear-gradient(180deg, #fafafa, #f2f2f2); }
 html.dark .ifacebox-head { background: #242426; }
+
+/* LuCI identifies the physical link and PoE state in the port icon URL. */
+.ifacebox:has(> .ifacebox-body > img[src*="/icons/port_"]) {
+	min-width: 0; max-width: 100%; text-align: center;
+}
+.ifacebox-body:has(> img[src*="/icons/port_"]) {
+	justify-items: center; align-content: start; min-height: 5rem; padding: .625rem .375rem;
+	color: var(--muted-foreground);
+}
+.ifacebox-body > img[src*="/icons/port_"] { display: none; }
+.ifacebox:has(> .ifacebox-body > img[src*="/icons/port_"]) > .ifacebox-head.cbi-tooltip-container {
+	padding: 0; border: 0;
+}
+.ifacebox-head.cbi-tooltip-container > .zonebadge { padding: 0; border: 0; border-radius: 0; }
+.ifacebox-body > img[src*="/icons/port_"] + br { display: none; }
+.ifacebox-body:has(> img[src*="/icons/port_"])::before {
+	content: ""; width: 2.125rem; height: 1.875rem;
+	background-color: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h24v13h-6v5H10v-5H4zM11 9v4m5-4v4m5-4v4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ifacebox:has(> .ifacebox-body > :is(img[src*="/icons/port_up.svg"], img[src*="/icons/port_pse_up.svg"])) {
+	border-color: var(--link-up-border);
+}
+.ifacebox-body:has(> img[src*="/icons/port_up.svg"], > img[src*="/icons/port_pse_up.svg"]) {
+	background: var(--link-up-bg); color: var(--link-up-text); font-weight: 600;
+}
 code { background: #f2f2f2; color: #c23a3a; }
 html.dark code { background: #3a3a3c; color: #f0b4b4; }
 pre { background: #fafafa; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.05); }
@@ -1101,3 +1238,94 @@ html.dark .smartisan-login {
 }
 html.dark .smartisan-login-card { --card-highlight: rgb(255 255 255 / .06); }
 .smartisan-login-card button[type="submit"] { font-size: 1rem; }
+
+/* LuCI view-specific layouts. Keep plugin-owned controls and charts functional. */
+.smartisan-brand-name, .smartisan-login-card h1 { overflow-wrap: anywhere; }
+.smartisan-topbar .smartisan-icon-btn { box-shadow: none; }
+.cbi-page-actions { gap: .5rem; margin-top: .5rem; padding-top: .75rem; }
+.cbi-tabmenu, ul.tabs { align-self: start; justify-self: start; }
+.cbi-section-create { margin-top: .75rem; }
+.cbi-value-field > *, .control-group > input, .cbi-dynlist > .item > span { min-width: 0; }
+.cbi-section-descr, .cbi-map-descr, .cbi-value-description { overflow-wrap: anywhere; line-height: 1.6; }
+.cbi-section-descr { margin-bottom: .75rem; }
+.cbi-map-descr { color: var(--foreground); }
+.table .td.cbi-section-actions > div { display: flex; justify-content: flex-end; gap: .375rem; flex-wrap: wrap; }
+.table .td.cbi-section-actions .cbi-button { margin: 0; }
+.table .td.cbi-section-actions { padding-block: .625rem; }
+.ifacebox-head[style*="--zone-color-rgb"], .zonebadge[style*="--zone-color-rgb"] { color: #17231e; }
+html.dark :is(.ifacebox-head, .zonebadge)[style*="--zone-color-rgb"] {
+	background: rgba(var(--zone-color-rgb), .21) !important; color: var(--foreground) !important;
+	border-color: rgba(var(--zone-color-rgb), .45);
+}
+.ifacebox-body:has(> .ifacebadge) { justify-items: center; }
+/* Anchor hidden tooltip content inside the interface card. */
+.ifacebox .cbi-tooltip-container { position: relative; }
+.ifacebox .cbi-tooltip { inset-inline-start: 0; max-width: 100%; }
+html.dark [data-page^="admin-status-realtime"] #view div:has(> svg) {
+	background: var(--background) !important; border-radius: var(--radius-md);
+}
+html.dark [data-page^="admin-status-realtime"] #view svg text { fill: var(--foreground) !important; }
+html.dark [data-page^="admin-status-realtime"] #view svg line { stroke: #62636a; }
+[data-page="admin-system-package-manager"] .controls { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; }
+[data-page="admin-system-package-manager"] .controls > div { min-width: 0; max-width: 100%; }
+[data-page="admin-system-package-manager"] .controls > div:first-child { flex-basis: 100%; }
+[data-page="admin-system-package-manager"] .controls label { line-height: 1.6; }
+[data-page="admin-system-package-manager"] .control-group { gap: .5rem; flex-wrap: wrap; }
+[data-page="admin-system-package-manager"] .control-group > input { flex: 1 1 8rem; }
+[data-page="admin-system-package-manager"] .pager { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+[data-page="admin-network-diagnostics"] .table:has(.diag-action) { display: block; overflow: visible; }
+[data-page="admin-network-diagnostics"] .table:has(.diag-action) .tr {
+	display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem;
+}
+[data-page="admin-network-diagnostics"] .table:has(.diag-action) .td { display: grid; padding: 0; border: 0; min-width: 0; }
+.diag-action > :is(.cbi-dropdown, button), [data-page="admin-network-diagnostics"] .table .td > button { width: 100%; }
+.diag-action > .cbi-dropdown > .open { color: inherit; }
+@media (max-width: 1023px) {
+	.cbi-tblsection, .cbi-map > *, .cbi-tabcontainer > * { min-width: 0; }
+	/* LuCI measures the desktop actions and sets inline widths before resize. */
+	.table tr > td.cbi-section-actions { width: auto !important; min-width: 0 !important; }
+	[data-page="admin-system-package-manager"] .controls > div { flex: 1 1 100% !important; }
+	[data-page="admin-system-package-manager"] .controls label { min-width: 0 !important; white-space: normal; }
+	[data-page="admin-system-package-manager"] .controls .control-group { width: 100%; white-space: normal; }
+	[data-page="admin-system-package-manager"] .controls .control-group input { width: auto; min-width: 0; }
+	[data-page="admin-status-overview"] .table:has(td[data-title]) { max-width: 100%; }
+	.cbi-section .table { max-width: 100%; }
+	.cbi-tabmenu, ul.tabs { justify-self: stretch; }
+	.cbi-page-actions > :is(.cbi-button, button), .cbi-section-create > .cbi-button { min-height: 2.75rem; }
+	.cbi-page-actions > .cbi-button { padding-inline-start: .75rem; }
+	.cbi-page-actions > button { padding-inline-end: .75rem; }
+	.cbi-value-field > .control-group:has(> input.cbi-input-password) { width: 100%; }
+	/* Only switch tables with labeled LuCI fields or known interface rows. */
+	:is(.cbi-section-table, [data-page="admin-system-startup"] .table):has(td[data-title], td[data-name="_ifacebox"]):not(:has(.placeholder)) {
+		display: block; overflow: visible;
+		& > thead, & > .table-titles, & > .cbi-section-table-titles { display: none; }
+		& > tbody { display: block; }
+		& :is(tbody > tr, tr:has(> td)) {
+			display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem;
+			padding: .875rem 0; border-bottom: 1px solid var(--border);
+		}
+		& tr > td.td {
+			display: block; width: auto; min-width: 0; max-width: 100%; white-space: normal;
+			border: 0; padding: 0; margin: 0; overflow-wrap: anywhere;
+		}
+		& tr > td[data-title]:not([data-title=""]):not(.cbi-section-actions)::before {
+			content: attr(data-title); display: block; font-size: .75rem; font-weight: 500;
+			color: var(--muted-foreground); margin-bottom: .25rem;
+		}
+		& tr > td > div { max-width: 100%; min-width: 0; }
+		& .td.cbi-section-actions > div { justify-content: flex-start; gap: .5rem; }
+		& .td.cbi-section-actions :is(.btn, .cbi-button) { height: 2.375rem; margin: 0; }
+		& .ifacebox { width: 100%; margin: 0; text-align: center; }
+		& .ifacebox-body { justify-items: center; }
+	}
+}
+@media (max-width: 480px) {
+	.cbi-page-actions { gap: .375rem; }
+	.cbi-page-actions > .cbi-button-reset { margin-inline-end: auto; }
+	.cbi-section > div div:has(> .ifacebox:nth-child(4):last-child):has(img[src*="/icons/port_"]),
+	#preview-ports { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem; }
+	.ifacebox:has(> .ifacebox-body > img[src*="/icons/port_"]) { width: 100% !important; margin: 0 !important; }
+	[data-page="admin-system-package-manager"] .controls > div { width: 100%; }
+	[data-page="admin-system-package-manager"] .control-group { display: flex; }
+	[data-page="admin-system-package-manager"] .control-group > button { flex: 1 1 auto; }
+}

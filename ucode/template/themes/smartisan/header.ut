@@ -7,6 +7,12 @@
 
 	const boardinfo = ubus.call('system', 'board') ?? {};
 	const hostname = striptags(boardinfo.hostname ?? 'ImmortalWrt');
+	const lang = dispatcher.lang ?? '';
+	const chinese = substr(lang, 0, 2) == 'zh';
+	const traditional = match(lang, /-(tw|hk|hant)/i);
+	const day_label = chinese ? (traditional ? '日間' : '日间') : _('Day');
+	const system_label = chinese ? (traditional ? '系統' : '系统') : _('System');
+	const night_label = chinese ? (traditional ? '夜間' : '夜间') : _('Night');
 
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
@@ -34,7 +40,7 @@
 			} catch (e) { /* private mode etc. — fall back to light */ }
 		})();
 	</script>
-	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.0.2">
+	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.1.0">
 	<link rel="icon" href="{{ media }}/logo.svg?v=2.0.2" sizes="any" type="image/svg+xml">
 	{% if (node?.css): %}
 	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
@@ -60,23 +66,23 @@
 		</div>
 		<div class="smartisan-search">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-			<input id="smartisan-nav-filter" type="search" placeholder="{{ _('Search menu…') }}" autocomplete="off" aria-label="{{ _('Search menu') }}">
+			<input id="smartisan-nav-filter" type="search" placeholder="{{ chinese ? '搜索菜单…' : _('Search menu…') }}" autocomplete="off" aria-label="{{ chinese ? '搜索菜单' : _('Search menu') }}">
 			<kbd>Ctrl K</kbd>
 		</div>
 		<nav class="smartisan-nav" id="smartisan-nav"></nav>
 		<div class="smartisan-sidebar-footer">
 			<div class="smartisan-segmented" role="group" aria-label="{{ _('Appearance') }}">
-				<button type="button" data-smartisan-theme="light" aria-pressed="false" aria-label="{{ _('Light') }}" title="{{ _('Light') }}">
+				<button type="button" data-smartisan-theme="light" aria-pressed="false" aria-label="{{ day_label }}" title="{{ day_label }}">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-					<span class="label">{{ _('Light') }}</span>
+					<span class="label">{{ day_label }}</span>
 				</button>
-				<button type="button" data-smartisan-theme="system" aria-pressed="true" aria-label="{{ _('System') }}" title="{{ _('System') }}">
+				<button type="button" data-smartisan-theme="system" aria-pressed="true" aria-label="{{ system_label }}" title="{{ system_label }}">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-					<span class="label">{{ _('System') }}</span>
+					<span class="label">{{ system_label }}</span>
 				</button>
-				<button type="button" data-smartisan-theme="dark" aria-pressed="false" aria-label="{{ _('Dark') }}" title="{{ _('Dark') }}">
+				<button type="button" data-smartisan-theme="dark" aria-pressed="false" aria-label="{{ night_label }}" title="{{ night_label }}">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-					<span class="label">{{ _('Dark') }}</span>
+					<span class="label">{{ night_label }}</span>
 				</button>
 			</div>
 		</div>

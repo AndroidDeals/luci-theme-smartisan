@@ -54,9 +54,9 @@
 		<nav class="smartisan-nav" id="smartisan-nav"></nav>
 		<div class="smartisan-sidebar-footer">
 			<div class="smartisan-segmented" role="group" aria-label="外观">
-				<button type="button" data-smartisan-theme="light" aria-pressed="false"><span class="label">浅色</span></button>
+				<button type="button" data-smartisan-theme="light" aria-pressed="false"><span class="label">日间</span></button>
 				<button type="button" data-smartisan-theme="system" aria-pressed="true"><span class="label">系统</span></button>
-				<button type="button" data-smartisan-theme="dark" aria-pressed="false"><span class="label">深色</span></button>
+				<button type="button" data-smartisan-theme="dark" aria-pressed="false"><span class="label">夜间</span></button>
 			</div>
 		</div>
 	</aside>
@@ -90,9 +90,9 @@
 					</div>
 					<div class="stat-card">
 						<div class="k">内存</div>
-						<div class="v">38%</div>
-						<div class="d">已用 412 MiB / 1,024 MiB</div>
-						<div class="cbi-progressbar" title="38%" style="margin-top:1rem"><div style="width:38%"></div></div>
+						<div class="v">40%</div>
+						<div class="d">可用内存</div>
+						<div class="cbi-progressbar" title="412 MiB / 1,024 MiB (40%)" style="margin-top:1rem"><div style="width:40%"></div></div>
 					</div>
 					<div class="stat-card">
 						<div class="k">WAN 吞吐</div>
@@ -108,6 +108,17 @@
 					</div>
 				</div>
 
+				<div class="cbi-section">
+					<h3>内存</h3>
+					<table class="table">
+						<tr class="tr"><td class="td left" width="33%">总可用</td><td class="td left"><div class="cbi-progressbar" role="progressbar" aria-label="总可用" aria-valuenow="40" title="412.00 MiB / 1024.00 MiB (40%)"><div style="width:40%"></div></div></td></tr>
+						<tr class="tr"><td class="td left">已缓存</td><td class="td left"><div class="cbi-progressbar" role="progressbar" aria-label="已缓存" aria-valuenow="12" title="128.00 MiB / 1024.00 MiB (12%)"><div style="width:12.5%"></div></div></td></tr>
+					</table>
+				</div>
+				<div class="cbi-section">
+					<h3>端口状态</h3>
+					<div id="preview-ports" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));justify-items:center;row-gap:.5rem"></div>
+				</div>
 				<div class="cbi-section">
 					<h3>网络接口</h3>
 					<p class="cbi-section-descr">当前活动的接口与地址分配。</p>
@@ -193,6 +204,18 @@
 								</div>
 							</div>
 							<div class="cbi-value">
+								<label class="cbi-value-title" for="preview-ntp">NTP 服务器</label>
+								<div class="cbi-value-field">
+									<div class="cbi-dynlist">
+										<div class="item">ntp.aliyun.com</div>
+										<div class="add-item control-group">
+											<input id="preview-ntp" type="text" class="cbi-input-text" placeholder="添加服务器">
+											<button type="button" class="cbi-button cbi-button-add" aria-label="添加服务器">+</button>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div class="cbi-value">
 								<label class="cbi-value-title">备注</label>
 								<div class="cbi-value-field"><textarea rows="3">主路由 · 书房弱电箱</textarea></div>
 							</div>
@@ -201,7 +224,7 @@
 					<div class="cbi-page-actions">
 						<button class="btn cbi-button cbi-button-reset">复位</button>
 						<button class="btn cbi-button cbi-button-save">保存</button>
-						<button class="btn cbi-button cbi-button-apply">保存并应用</button>
+						<button class="btn cbi-button cbi-button-apply cbi-dropdown">保存并应用<span class="open" aria-hidden="true"></span></button>
 					</div>
 				</form>
 			</section>
@@ -309,6 +332,29 @@
 		document.documentElement.setAttribute('data-sidebar', '');
 	});
 
+	['lan1', 'lan2', 'lan3', 'wan'].forEach(function (name) {
+		var up = name === 'lan1' || name === 'wan';
+		var port = document.createElement('div');
+		port.className = 'ifacebox';
+		port.style.cssText = 'margin:0;width:100px';
+		port.innerHTML = '<div class="ifacebox-head">' + name + '</div>' +
+			'<div class="ifacebox-body"><img alt=""><br>' + (up ? '1 GbE' : '未连接') + '</div>';
+		// Match the LuCI resource URL without requesting firmware assets offline.
+		port.querySelector('img').src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg"/%3E#/icons/port_' + (up ? 'up' : 'down') + '.svg';
+		document.getElementById('preview-ports').appendChild(port);
+	});
+	var ntp = document.getElementById('preview-ntp');
+	ntp.closest('.cbi-dynlist').addEventListener('click', function (ev) {
+		var item = ev.target.closest('.item');
+		if (item && item.getBoundingClientRect().right - ev.clientX <= parseFloat(getComputedStyle(item, '::after').width)) item.remove();
+		if (ev.target.matches('.cbi-button-add') && ntp.value.trim()) {
+			var server = document.createElement('div');
+			server.className = 'item';
+			server.textContent = ntp.value.trim();
+			ntp.parentElement.before(server);
+			ntp.value = '';
+		}
+	});
 	var filter = document.getElementById('smartisan-nav-filter');
 	document.addEventListener('keydown', function (ev) {
 		if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {

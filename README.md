@@ -1,106 +1,84 @@
-# luci-theme-smartisan
+<p align="center"><img src="htdocs/luci-static/smartisan/logo.svg" width="72" alt="Smartisan 红锤图标"></p>
 
-一个 **Smartisan OS（锤子科技）风格**的 LuCI 主题，面向 **ImmortalWrt / OpenWrt 25.12**（ucode 模板体系）。
+<h1 align="center">Smartisan for LuCI</h1>
 
-轻拟物光影：竖条纹织物底纹、锤子蓝主按钮、羊皮纸提示、内凹阴影的开关与分段 Tab、彩色拟物图标块的分组列表。零 CDN、零外部字体；主题使用原生 CSS、SVG 和 LuCI 模板，直接安装无需构建。
+<p align="center">把 Smartisan OS 的细腻手感，带回路由器管理界面。</p>
+<p align="center">2.1.0 · OpenWrt / ImmortalWrt 25.12 · 日间 / 系统 / 夜间</p>
 
-> 非官方粉丝作品，与锤子科技 / Smartisan 品牌无隶属关系；锤子图形为通用锤子图标，未使用官方商标素材。
+Smartisan 是一款基于 [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) 修改的 LuCI 主题。它沿用 MaoFan 的分组导航思路，用红底白锤、线框图标和细竖纹背景，搭配带有轻微高光的按钮与开关。
 
-## 设计取样（Smartisan OS 8）
+![日间总览：分组导航、内存进度条与网口状态](docs/screenshots/overview.png)
 
-- **锤子蓝**：主按钮纵向微渐变 `#5b87eb → #5883eb`，按下沉降为 `#4772e6`；列表选中 `#5985eb` 蓝底白字
-- **官方灰阶**：正文 `#333333`、次级 `#636363`、弱化 `#7f7f7f`、禁用 `#bababa`，不用纯黑；描边 `#e2e2e2 / #eeeeee`
-- **页面底纹**：微妙的竖条纹织物纹理（CSS 渐变生成，无图片）
-- **羊皮纸提示**：警告类 Alert 用暖黄 `#fcf6e6` 配棕字 `#ad8a67`
-- **拟物控件**：绿色渐变开关（白色实体旋钮）、内凹分段 Tab、内凹阴影输入框、带高光的渐变按钮、条纹进度条
-- **分组列表**：保留简洁线框图标，图标与卡片等距内缩，品牌、分组标题和子项的文字共享对齐线。圆角按控件、卡片和弹窗分层，选中状态仅在行内以浅蓝色标记。
-- **深灰标题栏**：顶栏为炭灰渐变 App Bar，白字面包屑与胶囊指示器；品牌标为红色渐变锤子图标块
-- **深色模式**：浅色 / 跟随系统 / 深色三档，保存在浏览器 `localStorage`，首帧前应用
+## 从查看状态，到修改设置
 
-左侧分组导航（可折叠为图标栏，移动端变抽屉）、面包屑、标签页从 LuCI 菜单树动态渲染，新装应用自动出现在对应分组。按 `Ctrl/⌘ + K` 可搜索菜单。
+- **找菜单**：按 `⌘ K` 或 `Ctrl K` 搜索 LuCI 菜单。清空搜索后，侧栏会恢复之前展开的分组。
+- **看状态**：内存进度条直接显示容量和百分比。支持端口状态的设备上，已连接的网口以绿色标出，断开的网口显示为灰色。
+- **改配置**：分段选项卡把相关设置放在一起。保存、应用和删除使用不同颜色，便于在提交前辨认操作。
+- **切换外观**：选择「日间」「系统」或「夜间」，浏览器会记住偏好。主题使用系统字体和本地资源，无需访问外部 CDN。
 
-## 2.0 优化
+![夜间设置：时区选择、NTP 开关与服务器列表](docs/screenshots/settings.png)
 
-- 参考星云 Max 固件的 MaoFan 主题（`zwrt-branch/package/luci-theme-maofan` 锁定的 `938b93a` 及本地补丁），改进长主机名、窄屏侧栏和组合表单控件。主题仅依赖 `luci-base`。
-- 移动端抽屉与桌面折叠状态独立；支持键盘打开搜索、清空查询和关闭抽屉。过滤时临时展开匹配分组，清空后恢复原分组状态。
-- 修正下拉菜单和选项卡的显示状态、密码与动态列表的组合控件，以及深色模式中的按钮层级。LuCI 弹窗仅在激活时接收点击。
-- 登录表单直接由 ucode 模板输出，可在 JavaScript 禁用或加载失败时提交。
+## 在手机上管理路由器
 
-## 预览
+侧栏收进抽屉，四个网口分两行排列。网络接口的状态和操作按钮分行显示，编辑、停止和删除都能在窄屏上直接找到。
 
-打开 `preview/index.html`（总览 / 设置表单 / 登录页三屏可切换，含深色与菜单过滤，数据为模拟）。预览直接引用主题的 `cascade.css`。
+| 端口状态 | 静态路由 | 系统设置 |
+| :---: | :---: | :---: |
+| ![夜间端口状态](docs/screenshots/ports.jpg) | ![日间静态路由](docs/screenshots/routes.jpg) | ![夜间系统设置](docs/screenshots/system.jpg) |
 
-## 安装
+桌面截图来自仓库内的交互预览，使用模拟数据；手机截图截自星云 Max 固件的隔离 LuCI 测试环境。实际菜单、状态数据和可用功能取决于设备与已安装的插件。
 
-### 方式一：直接装到已刷好的路由器（最快）
+## 先试试看
 
-```sh
-scp -O -r luci-theme-smartisan root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 'sh /tmp/luci-theme-smartisan/install.sh'
-```
+[下载源码 ZIP](https://github.com/AndroidDeals/luci-theme-smartisan/archive/refs/heads/main.zip)，解压后用浏览器打开 `preview/index.html`。可以切换总览、设置表单和登录页，试用菜单搜索和日夜模式。预览不会连接路由器或保存设备配置。
 
-然后硬刷新 LuCI（Ctrl+Shift+R）。`--no-activate` 只安装不切换；`--uninstall` 卸载，若 Smartisan 正在使用则切回 Bootstrap。
+## 安装到路由器
 
-### 方式二：编译进固件（feeds / SDK）
+面向采用 **ucode 模板**的 OpenWrt / ImmortalWrt 25.12，依赖 `luci-base`。已在星云 Max 上安装验证。第三方插件自带的样式可能与主题有所不同。
+
+在电脑上运行以下命令，把 `192.168.1.1` 换成路由器地址。脚本默认安装并启用 Smartisan。
 
 ```sh
-cp -r luci-theme-smartisan feeds/luci/themes/
-./scripts/feeds update -i luci
-./scripts/feeds install luci-theme-smartisan
-make menuconfig   # LuCI → Themes → luci-theme-smartisan
-make package/luci-theme-smartisan/compile
+git clone https://github.com/AndroidDeals/luci-theme-smartisan.git
+cd luci-theme-smartisan
+router=root@192.168.1.1
+ssh "$router" 'mkdir -p /tmp/luci-theme-smartisan'
+scp -O -r install.sh htdocs ucode "$router:/tmp/luci-theme-smartisan/"
+ssh "$router" 'sh /tmp/luci-theme-smartisan/install.sh'
 ```
 
-25.12 产出 `.apk`：`apk add --allow-untrusted ./luci-theme-smartisan-*.apk`。安装时注册主题，之后可在 LuCI 的「系统 → 系统 → 语言和界面」切换。
+安装后按 `⌘ Shift R` 或 `Ctrl Shift R` 刷新 LuCI。如果想保留当前主题，在最后一条命令的 `install.sh` 后加 `--no-activate`，之后可在「系统 → 系统 → 语言和界面」切换。
 
-### 方式三：ImageBuilder overlay
+<details>
+<summary>切换主题与卸载</summary>
 
-把文件按路由器路径放进 ImageBuilder 的 `files/`：
-
-```
-files/www/luci-static/smartisan/{cascade.css,logo.svg}
-files/www/luci-static/resources/menu-smartisan.js
-files/usr/share/ucode/luci/template/themes/smartisan/{header,footer,sysauth}.ut
-files/etc/uci-defaults/30_luci-theme-smartisan
-```
-
-## 回滚
-
-系统 → 系统 → 语言和界面选回 Bootstrap，或 SSH：
+在 LuCI 中先切换到另一个已安装的主题。若通过上述脚本安装，可在路由器上执行：
 
 ```sh
-uci set luci.main.mediaurlbase=/luci-static/bootstrap && uci commit luci
+sh /tmp/luci-theme-smartisan/install.sh --uninstall
 ```
 
-## 定制
+如果路由器已重启，请先重新上传安装文件。若卸载时 Smartisan 仍处于启用状态，脚本会切回 Bootstrap，请确保设备上已安装该主题。
 
-皮肤层在 `cascade.css` 末尾的 `Smartisan OS skin` 区块，令牌与组件覆盖都在那里。例：主按钮换锤子红：
+</details>
 
-```css
-:root { --primary: #d64545; }
-.btn.primary, .cbi-button-apply, .cbi-button-save {
-	background: linear-gradient(180deg, #e35d5d, #d64545);
-	border-color: #c23a3a;
-}
+<details>
+<summary>编译进固件</summary>
+
+在已配置 LuCI feed 的 OpenWrt 源码根目录执行：
+
+```sh
+git clone https://github.com/AndroidDeals/luci-theme-smartisan.git package/luci-theme-smartisan
+make menuconfig
+make package/luci-theme-smartisan/compile V=s
 ```
 
-改完把 `cascade.css` 拷回路由器 `/www/luci-static/smartisan/` 硬刷新即可。
+在 `LuCI → Themes` 中选中 `luci-theme-smartisan`。打包安装后，从 LuCI 的「语言和界面」选择 Smartisan。
 
-## 目录
+</details>
 
-```
-luci-theme-smartisan/
-├── Makefile
-├── install.sh
-├── htdocs/luci-static/
-│   ├── smartisan/{cascade.css, logo.svg}
-│   └── resources/menu-smartisan.js
-├── ucode/template/themes/smartisan/{header,footer,sysauth}.ut
-├── root/etc/uci-defaults/30_luci-theme-smartisan
-└── preview/index.html        # 设计预览，不会装到路由器
-```
+## 项目来源与致谢
 
-## 说明
+感谢 [huladabang](https://github.com/huladabang) 开源 [MaoFan](https://github.com/huladabang/luci-theme-maofan)。本项目在其基础上修改了视觉样式、菜单交互、日夜模式和移动端布局。模板沿用了 [LuCI Bootstrap](https://github.com/openwrt/luci/tree/master/themes/luci-theme-bootstrap) 的部分代码。
 
-- 模板骨架衍生自 luci-theme-bootstrap（Apache-2.0）；设计令牌参考 Smartisan OS 8 的公开取样值。
-- 自己写死颜色的第三方 LuCI 应用可能与拟物皮肤不协调，截图反馈可补样式。
+本项目为非官方作品，与锤子科技无隶属关系。许可与原作者声明见 [Apache-2.0](LICENSE) 和 [NOTICE](NOTICE)。
