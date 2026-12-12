@@ -642,6 +642,7 @@ ul.tabs li.active a, .cbi-tabmenu li.cbi-tab a, .cbi-tabmenu li.active a {
 ul.dropdown-menu li:hover, ul.dropdown-menu li.active { background: var(--accent); color: var(--accent-foreground); }
 #modal_overlay {
 	position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+	grid-template-columns: minmax(0, 1fr);
 	background: rgb(0 0 0 / .5); padding: 1rem; overflow-y: auto;
 	opacity: 0; visibility: hidden; pointer-events: none;
 	transition: opacity .125s ease-in, visibility .125s;
@@ -651,7 +652,8 @@ body.modal-overlay-active #modal_overlay {
 	opacity: 1; visibility: visible; pointer-events: auto;
 }
 .modal {
-	width: 100%; max-width: 32rem; max-height: calc(100dvh - 2rem); overflow-y: auto;
+	width: 100%; min-width: 0; max-width: 32rem; max-height: calc(100dvh - 2rem); overflow-y: auto;
+	overflow-wrap: anywhere; overscroll-behavior: contain;
 	background: var(--popover); color: var(--popover-foreground);
 	border: 1px solid var(--border); border-radius: var(--radius-xl);
 	box-shadow: var(--shadow-lg); padding: 1.5rem;
@@ -659,6 +661,44 @@ body.modal-overlay-active #modal_overlay {
 .modal h4 { font-size: 1.125rem; margin-bottom: .5rem; }
 .modal .button-row, .modal .cbi-page-actions {
 	display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: 1.25rem;
+}
+/* ui.uploadFile() uses two inline flex:1 columns. Let the picker wrap
+ * independently, keeping the action pair together as in ui.showModal(). */
+.modal > div:has(> .left > input[type="file"]) {
+	flex-wrap: wrap; align-items: center; gap: .75rem;
+}
+.modal > div:has(> .left > input[type="file"]) > :is(.left, .right) {
+	float: none; flex: 1 0 auto !important; max-width: 100%;
+}
+.modal > .right:has(> button), .modal > div:has(> .left > input[type="file"]) {
+	float: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);
+}
+.modal > .right:has(> button), .modal > div:has(> .left > input[type="file"]) > .right {
+	display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem;
+}
+.modal .right > button.btn { min-width: 5rem; max-width: 100%; }
+/* Firmware options are labels, not fixed-height buttons. Keep normal text
+ * flow for translated descriptions, embedded line breaks and file paths. */
+.modal:has(> p > label.btn > input[type="checkbox"]) { max-width: 40rem; }
+.modal > p:has(> label.btn > input[type="checkbox"]) { margin-bottom: .5rem; }
+.modal > p > label.btn:has(> input[type="checkbox"]) {
+	display: flow-root; height: auto; min-height: 2.75rem; padding: .6875rem .75rem;
+	padding-inline-start: 4.375rem; text-align: start; white-space: normal; line-height: 1.5;
+}
+.modal > p > label.btn > input[type="checkbox"] {
+	float: inline-start; margin: -.1875rem 0; margin-inline-start: -3.625rem;
+}
+.modal > p > label.btn:not(.alert-message):has(> input[type="checkbox"]) {
+	background: var(--muted); color: var(--foreground); border-color: var(--border); box-shadow: none;
+}
+.modal > p > label.btn:not(.alert-message):has(> input[type="checkbox"]:enabled):hover { background: var(--accent); }
+.modal > p > label.btn:has(> input:disabled) { cursor: default; color: var(--muted-foreground); }
+@media (max-width: 480px) {
+	.modal { padding: 1rem; }
+	.modal .right > button.btn, .modal .left > input[type="file"] + button { min-height: 2.75rem; }
+	.modal > div:has(> .left > input[type="file"]) > .left > button { width: 100%; }
+	.modal > div:has(> .left > input[type="file"]) > .left { flex-basis: 100% !important; }
+	.modal .right:has(> button:nth-child(2):last-child) > button.btn { flex: 1 1 5rem; }
 }
 .cbi-tooltip {
 	position: absolute; z-index: 70; max-width: 20rem; padding: .375rem .75rem;
@@ -1006,12 +1046,12 @@ html.dark .smartisan-footer { border-top-color: rgb(255 255 255 / 0.1); }
 .btn:active, button:active, .cbi-button:active {
 	transform: none; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.16);
 }
-:is(.btn.primary, .cbi-button-apply, .cbi-button-positive) {
+:is(.btn.primary, .cbi-button-apply, .cbi-button-positive), .modal button.cbi-button-action.important {
 	background: linear-gradient(180deg, var(--action-primary-light), var(--action-primary));
 	border-color: var(--action-primary); color: var(--action-primary-text);
 	box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), var(--shadow-xs);
 }
-:is(.btn.primary, .cbi-button-apply, .cbi-button-positive):hover {
+:is(.btn.primary, .cbi-button-apply, .cbi-button-positive):hover, .modal button.cbi-button-action.important:hover {
 	background: var(--action-primary-hover); color: var(--action-primary-text);
 }
 .cbi-button-save {
@@ -1154,7 +1194,7 @@ html.dark .badge { background: #3a3a3c; color: #f2f2f2; border-color: rgb(255 25
 .alert-message.success { background: #effaf0; color: #248a35; border-color: #bfe8c7; }
 .alert-message.info, .alert-message.notice { background: #eef3fe; color: #333333; border-color: #c9d9fb; }
 html.dark .alert-message.warning { background: #3d3524; color: #e8d5ae; border-color: #5c4f33; }
-html.dark .alert-message.error { background: #402626; color: #f0b4b4; border-color: #5c3333; }
+html.dark .alert-message.error, html.dark .alert-message.danger { background: #402626; color: #f0b4b4; border-color: #5c3333; }
 html.dark .alert-message.success { background: #22392a; color: #a9e5b4; border-color: #33523d; }
 html.dark .alert-message.info { background: #26314d; color: #dbe7ff; border-color: #3a4a73; }
 
