@@ -551,6 +551,18 @@ html.dark .table .tr:hover .td, html.dark table tbody tr:hover td { background: 
 .table .td.cbi-section-actions > div { display: flex; justify-content: flex-end; gap: var(--space-tight); flex-wrap: wrap; }
 .table .td.cbi-section-actions .cbi-button { margin: 0; }
 .table .td.cbi-section-actions { padding-block: var(--space-inset); }
+/* LuCI measures the entire action cell, including spare space, on resize. */
+.table tr:has(> td[data-name="_ifacebox"]) {
+	& > td[data-name="_ifacestat"] { overflow-wrap: anywhere; }
+	& .ifacebox { width: 100%; margin: 0; text-align: center; }
+}
+@media (min-width: 1024px) {
+	.table td[data-name="_ifacebox"] { width: 25%; }
+	.table tr:has(> td[data-name="_ifacebox"]) > td.cbi-section-actions {
+		width: 1% !important; min-width: 0 !important;
+		& > div { flex-wrap: nowrap; }
+	}
+}
 
 /* ------------------------------------------------------- badges & alerts */
 /* smartisan Badge / Alert */
@@ -584,6 +596,9 @@ html.dark .table .tr:hover .td, html.dark table tbody tr:hover td { background: 
 .alert-message.info, .alert-message.notice { background: #eef3fe; color: #333333; border-color: #c9d9fb; }
 html.dark .label:not(.smartisan-nav-group-label .label, .smartisan-segmented .label),
 html.dark .badge { background: #3a3a3c; color: #f2f2f2; border-color: rgb(255 255 255 / 0.14); }
+html.dark :is(.ifacebadge:not(.cbi-tooltip), .zonebadge:where(:not([style*="--zone-color-rgb"]))) {
+	background: var(--muted); color: var(--foreground); border-color: var(--border); box-shadow: var(--shadow-xs);
+}
 /* parchment note */
 .alert-message.warning h4 { color: #ad8a67; }
 html.dark .alert-message.warning { background: #3d3524; color: #e8d5ae; border-color: #5c4f33; }
@@ -796,7 +811,36 @@ body.modal-overlay-active #modal_overlay {
 .ifacebox-body { padding: var(--space-3); font-size: var(--text-small); display: grid; gap: var(--space-1); }
 .network-status-table { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .network-status-table .ifacebox { margin: 0; flex: 1 1 12rem; }
-.zonebadge { gap: var(--space-2); }
+.ifacebadge, .zonebadge {
+	max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: var(--radius-md);
+}
+.zonebadge { gap: var(--space-2); flex-wrap: wrap; }
+.ifacebadge.large {
+	align-items: flex-start; gap: var(--space-3); padding: var(--space-3);
+	line-height: 1.6; font-size: var(--text-small); font-weight: 400; border-radius: var(--radius-lg);
+}
+.ifacebadge.large > span { min-width: 0; }
+.ifacebadge:not(.large) img, .cbi-dropdown li img[src*="/icons/"] {
+	width: var(--space-4); height: var(--space-4); vertical-align: middle;
+}
+.ifacebadge.large:not(.cbi-tooltip) {
+	background: var(--muted); color: var(--foreground); border-color: var(--border); box-shadow: none;
+}
+.ifacebox-head[style*="--zone-color-rgb"] { background-image: linear-gradient(#ffffff9e, #ffffff75); }
+.ifacebox:has(> .ifacebox-body[data-network]) {
+	position: relative; overflow: visible; min-width: 0; max-width: 100%; overflow-wrap: anywhere; box-shadow: var(--shadow-xs);
+	& > .ifacebox-head { border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
+.ifacebox-body[data-network] {
+	display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+	& > br { display: none; }
+	& > small { flex-basis: 100%; font-size: var(--text-caption); }
+	& .cbi-tooltip-container { display: inline-block; vertical-align: middle; }
+	& img.middle { display: block; width: var(--space-5); height: var(--space-5); }
+	/* Keep inactive port details out of layout and anchor them to the whole card. */
+	& .cbi-tooltip { display: none; text-align: left; top: 100%; }
+	& .cbi-tooltip-container:hover > .cbi-tooltip { display: flex; opacity: 1; }
+}
 .zonebadge > strong { font-weight: 600; }
 .spinning {
 	display: inline-flex; align-items: center; gap: var(--space-inset);
@@ -848,7 +892,7 @@ html.dark :is(.ifacebox-head, .zonebadge)[style*="--zone-color-rgb"] {
 }
 .ifacebox-body:has(> .ifacebadge) { justify-items: center; }
 /* Anchor hidden tooltip content inside the interface card. */
-.ifacebox .cbi-tooltip-container { position: relative; }
+.ifacebox > .cbi-tooltip-container, .ifacebox-body:not([data-network]) .cbi-tooltip-container { position: relative; }
 .ifacebox .cbi-tooltip { inset-inline-start: 0; max-width: 100%; }
 
 /* ------------------------------------------------------------- app shell */
@@ -1107,6 +1151,7 @@ html.dark [data-page^="admin-status-realtime"] #view svg line { stroke: #62636a;
 .diag-action > :is(.cbi-dropdown, button), [data-page="admin-network-diagnostics"] .table .td > button { width: 100%; }
 .diag-action > .cbi-dropdown > .open { color: inherit; }
 @media (max-width: 480px) {
+	.cbi-value-field .ifacebadge.large { flex-direction: column; gap: var(--space-1); }
 	.modal { padding: var(--space-4); --dialog-action-height: var(--control-touch); }
 	.modal .left > input[type="file"] + button { min-height: var(--dialog-action-height); }
 	.modal > div:has(> .left > input[type="file"]) > .left > button { width: 100%; }
@@ -1199,7 +1244,6 @@ html.dark [data-page^="admin-status-realtime"] #view svg line { stroke: #62636a;
 		& tr > td > div { max-width: 100%; min-width: 0; }
 		& .td.cbi-section-actions > div { justify-content: flex-start; gap: var(--space-2); }
 		& .td.cbi-section-actions :is(.btn, .cbi-button) { height: var(--control-row); margin: 0; }
-		& .ifacebox { width: 100%; margin: 0; text-align: center; }
-		& .ifacebox-body { justify-items: center; }
+		& tr:has(> td[data-name="_ifacebox"]) .cbi-section-actions .cbi-button { flex: 1 0 auto; }
 	}
 }
