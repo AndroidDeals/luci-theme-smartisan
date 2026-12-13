@@ -1,151 +1,194 @@
-<p align="center"><img src="htdocs/luci-static/smartisan/logo.svg" width="72" alt="Smartisan 红锤图标"></p>
-<h1 align="center">Smartisan for LuCI</h1>
-<p align="center">一款为 OpenWrt / ImmortalWrt 25.12 设计的锤子风格路由器后台主题</p>
-<p align="center"><a href="#安装到路由器">安装指南</a> · <a href="https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest">下载最新版</a> · <a href="#常见问题">常见问题</a></p>
+<div align="center">
 
-如果你喜欢 Smartisan OS 的红底白锤、细竖纹背景和有一点立体感的开关，现在可以把它们用在路由器上。Smartisan 基于 [huladabang 的 MaoFan 主题](https://github.com/huladabang/luci-theme-maofan) 修改，安装后可以在原来的管理后台切换外观，**不用重新刷固件**。
+<img src="./htdocs/luci-static/smartisan/logo.svg" width="88" alt="Smartisan 红底白锤图标" />
 
-![日间总览：左侧分组菜单，右侧显示内存用量和网口连接状态](docs/screenshots/overview.png)
+# Smartisan for LuCI
 
-**想先体验一下？** [下载预览 ZIP](https://github.com/AndroidDeals/luci-theme-smartisan/archive/refs/heads/main.zip)，解压后双击 `preview/index.html`。在浏览器里就能切换总览、设置和登录页，试用菜单搜索和夜间模式。预览使用模拟数据，不连接你的路由器。
+一款受 Smartisan OS 启发的 OpenWrt / ImmortalWrt 路由器管理主题，基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。
 
-## 日常用起来有什么不同？
+[![最新版本](https://img.shields.io/github/v/release/AndroidDeals/luci-theme-smartisan?style=flat-square&color=ba3434)](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest)
+[![下载量](https://img.shields.io/github/downloads/AndroidDeals/luci-theme-smartisan/total?style=flat-square)](https://github.com/AndroidDeals/luci-theme-smartisan/releases)
+[![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-00a2e8?style=flat-square)](https://openwrt.org/)
+[![ImmortalWrt 25.12](https://img.shields.io/badge/ImmortalWrt-25.12-586573?style=flat-square)](https://immortalwrt.org/)
+[![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square)](./LICENSE)
 
-**找不到某个插件时，直接搜名字。** 按 `Ctrl + K`（Mac 用 `⌘ + K`），输入「防火墙」或「动态 DNS」，侧栏会展开匹配的菜单。清空搜索后，原来折叠的分组会收回去。
+[界面预览](#界面预览) · [功能特性](#功能特性) · [快速上手](#快速上手) · [外观设置](#外观设置) · [常见问题](#常见问题) · [开发指南](#开发指南) · [致谢](#致谢)
 
-**在手机上查网口、改设置。** 支持上报端口状态的设备会用绿色标出已连接的网口，灰色表示断开。四个网口分两行显示。静态路由页的四个标签也分成两排，切换 IPv4 和 IPv6 不用左右拖动。
+</div>
 
-| 查网口 | 切换路由规则 | 修改系统设置 |
+## 界面预览
+
+红底白锤、细竖纹背景、线框图标，配上带内高光的按钮和开关。熟悉的 LuCI 菜单仍在左侧，按 `Ctrl + K` 或 `⌘ + K` 就能搜索。
+
+![日间总览：分组导航、内存用量和网口连接状态](./docs/screenshots/overview.png)
+
+| 手机 · 网口状态 | 手机 · 静态路由 | 手机 · 系统设置 |
 | :---: | :---: | :---: |
-| ![夜间端口状态](docs/screenshots/ports.jpg) | ![日间静态路由](docs/screenshots/routes.jpg) | ![夜间系统设置](docs/screenshots/system.jpg) |
+| ![夜间查看网口连接状态](./docs/screenshots/ports.jpg) | ![切换 IPv4 与 IPv6 路由](./docs/screenshots/routes.jpg) | ![夜间修改系统设置](./docs/screenshots/system.jpg) |
 
-**晚上打开后台，跟随设备自动变暗。** 在侧栏底部选择「日间」「系统」或「夜间」。选「系统」后，电脑和手机各自跟随本机外观，设置保存在当前浏览器中。
+<details>
+<summary>查看桌面夜间模式与软件包管理弹窗</summary>
 
-![夜间设置：时区、NTP 开关与服务器列表](docs/screenshots/settings.png)
+![夜间系统设置：主机名、时区和 NTP 服务器](./docs/screenshots/settings.png)
 
-<p align="center"><img src="docs/screenshots/remove.png" width="580" alt="移除软件包：依赖开关与底部的取消、删除按钮分行显示"></p>
+<p align="center"><img src="./docs/screenshots/remove.png" width="580" alt="软件包移除确认弹窗" /></p>
 
-桌面总览和设置图来自交互预览；手机和弹窗图来自星云 Max 的 LuCI 测试环境。主题只改变界面，实际显示的统计数据、网口和菜单取决于设备、固件和插件。
+</details>
 
-## 安装到路由器
+**不装到路由器也能试用。** [下载预览 ZIP](https://github.com/AndroidDeals/luci-theme-smartisan/archive/refs/heads/main.zip)，解压后用浏览器打开 `preview/index.html`，即可切换总览、设置表单和登录页。预览使用模拟数据，不连接路由器。
 
-先打开路由器后台的 **状态 → 概览**，查看固件版本。本项目适用于使用 `ucode` 模板、已安装 LuCI 的 **OpenWrt / ImmortalWrt 25.12**。如果你的系统用的是 `opkg`，请不要上传下面的 `.apk` 文件。
+## 功能特性
 
-| 你的情况 | 选择一种安装方式 |
-| --- | --- |
-| 路由器能访问 GitHub，想装好直接用 | [方式一：在线安装](#方式一在线安装) |
-| 想在网页里上传 APK，以后也从网页升级 | [方式二：网页上传](#方式二网页上传) |
-| 电脑能下载文件，但路由器连不上 GitHub | [方式三：离线安装](#方式三离线安装) |
+- **菜单搜索**：输入插件名或菜单名即可展开匹配分组，清空搜索后恢复原来的展开状态。
+- **三种外观**：日间、夜间或跟随系统。电脑和手机可以分别记住自己的选择。
+- **状态总览**：内存用量同时显示容量和百分比。支持上报网口状态的设备会用绿色标出已连接的端口。
+- **移动端布局**：侧栏收进抽屉，网络接口按卡片排列，长路径和校验值可以换行查看。
+- **本地资源**：使用系统字体、CSS 和内置图标，打开路由器后台无需加载外部字体或 CDN 资源。
 
-### 方式一：在线安装
+<a id="安装到路由器"></a>
 
-**不用手动下载 APK。** 在电脑上打开终端，输入下面的命令，把 `192.168.1.1` 换成你的路由器地址。输入管理员密码时，终端不会显示字符。
+## 快速上手
 
-```sh
-ssh root@192.168.1.1
-```
+在 **状态 → 概览** 查看固件版本。主题适用于已安装 LuCI、使用 `ucode` 模板的 **OpenWrt / ImmortalWrt 25.12**。安装主题无需重刷固件。使用 `opkg` 的系统不能安装本项目的 `.apk` 包。
 
-登录成功后，在**路由器终端**粘贴这一行：
+### 一键安装或升级
+
+通过 SSH 登录路由器（例如 `ssh root@192.168.1.1`，请替换为实际地址），在**路由器终端**执行：
 
 ```sh
 wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/online-install.sh && sh /tmp/smartisan.sh --activate
 ```
 
-看到「安装完成」后，回到管理页面按 `Ctrl + Shift + R`（Mac 用 `⌘ + Shift + R`）。左上角出现红底白锤，说明主题已启用。
+看到「安装完成」后，回到 LuCI 按 `Ctrl + Shift + R`（Mac 用 `⌘ + Shift + R`）刷新。只想安装、暂不切换外观，可去掉 `--activate`。
 
-- **只安装，稍后再切换**：去掉命令末尾的 `--activate`。
-- **升级已有 APK 版**：再次运行安装命令即可。旧主题文件会备份到终端提示的 `/tmp/` 目录，重启后清除。
-- [在线脚本](online-install.sh) 会核验公钥指纹、文件校验值和 APK 签名。公钥只在本次安装时使用，不会永久加入系统。
+[在线脚本](./online-install.sh) 下载最新正式版，校验公钥指纹、SHA-256 和 APK 签名。它只在本次安装时使用项目公钥，不刷新软件源。再次运行即可升级 APK 版，旧主题文件会临时备份到 `/tmp/`，重启后清除。
 
-### 方式二：网页上传
+### 通过 LuCI 上传 APK
 
-**第一次安装，先导入公钥。** 如果直接上传提示 `UNTRUSTED signature`，请从第 1 步开始。已经导入过的用户可以从第 2 步开始。
+> [!IMPORTANT]
+> 首次网页上传前需要导入公钥，否则可能出现 `UNTRUSTED signature`。导入后，系统会持续信任这把密钥签名的所有软件包。只希望临时验证本次安装，请使用上方的一键安装命令。
 
-1. 按方式一登录路由器，在**路由器终端**执行：
+1. 首次使用时，在路由器终端执行以下命令。已导入同一公钥的用户直接从第 2 步开始。
 
    ```sh
    wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/online-install.sh && sh /tmp/smartisan.sh --import-key
    ```
 
-   这一步只导入公钥。系统会持续信任这把密钥签名的所有软件包。如果只想给本次安装授权，请用方式一。
-2. 在**电脑**上打开 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest)，展开 **Assets**，下载文件名以 `.apk` 结尾的安装包。这里的 APK 是路由器软件包，不用在手机上打开。
-3. 在**路由器后台**打开 **系统 → 软件包 → 上传软件包**，选择刚下载的 `.apk`，确认安装。
-4. 进入 **系统 → 系统 → 语言和界面**，将「界面主题」改为 **Smartisan**，点击「保存并应用」，刷新页面。
+2. 在电脑上打开 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest)，从 **Assets** 下载 `luci-theme-smartisan-…-r1.apk`。
+3. 进入 **系统 → 软件包 → 上传软件包**，选择 `.apk` 并确认安装，然后按[外观设置](#外观设置)启用主题。
 
 <details>
-<summary>查看公钥指纹、离线导入和撤销方法</summary>
+<summary>离线导入、核对公钥或撤销信任</summary>
 
-下载 [AndroidDeals 公钥](keys/androiddeals-smartisan.pem)，核对公钥文件的 SHA-256：
+下载 [AndroidDeals 签名公钥](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/androiddeals-smartisan.pem)，核对公钥文件的 SHA-256：
 
 ```text
 e86f02c2ee2f1d9f5dc68cb2729d51f359da298e5c5999958134354d519861f1
 ```
 
-将核验后的文件复制到路由器 `/etc/apk/keys/androiddeals-smartisan.pem` 即可离线导入。删除这个文件可撤销信任。刷机后如果公钥丢失，请重新导入。
+将文件复制到路由器 `/etc/apk/keys/androiddeals-smartisan.pem` 即可导入。删除该文件可撤销信任。刷机后如果公钥丢失，请重新导入。
 
 </details>
 
-### 方式三：离线安装
+### 离线安装
 
-这种方式直接复制主题文件，不走 APK 软件包管理器。已通过方式一或二安装的用户，请继续使用 APK 方式升级。
+路由器无法访问 GitHub 时，可以用电脑下载安装包。此方式直接复制文件，**不由 APK 管理**。已安装 APK 版的用户请继续使用 APK 升级。
 
-1. 用**电脑**打开 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest)，在 **Assets** 中下载以 `-manual.tar.gz` 结尾的文件和 `SHA256SUMS`。核对文件校验值，**不用解压，也不要下载 Source code**。
-2. 将压缩包重命名为 `smartisan.tar.gz`。在文件所在目录打开终端，依次执行以下命令，把两处地址换成你的路由器地址：
+1. 从 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest) 下载以 `-manual.tar.gz` 结尾的附件和 `SHA256SUMS`，核对压缩包的 SHA-256。不要选择 GitHub 自动生成的 `Source code`。
+2. 将压缩包改名为 `smartisan.tar.gz`，在电脑上打开文件所在目录的终端，替换路由器地址后执行：
 
    ```sh
    scp -O smartisan.tar.gz root@192.168.1.1:/tmp/
    ssh root@192.168.1.1
    ```
 
-3. 登录后，在**路由器终端**执行：
+3. 在路由器终端解压并安装，完成后刷新 LuCI：
 
    ```sh
    tar -xzf /tmp/smartisan.tar.gz -C /tmp && sh /tmp/luci-theme-smartisan/install.sh
    ```
 
-安装后会自动切换到 Smartisan，刷新管理页面即可。
+## 外观设置
+
+| 想做什么 | 在哪里操作 |
+| --- | --- |
+| 启用 Smartisan 或切回原主题 | **系统 → 系统 → 语言和界面 → 界面主题**，选择主题后保存并应用 |
+| 固定浅色或深色 | 侧栏底部选择 **日间** 或 **夜间** |
+| 随设备自动切换 | 侧栏底部选择 **系统**，跟随当前设备的浅色或深色设置 |
+| 快速查找菜单 | Windows / Linux 按 `Ctrl + K`，macOS 按 `⌘ + K` |
 
 ## 常见问题
 
-**提示 `UNTRUSTED signature`，已经在线安装过，为什么还会报错？**
+<details>
+<summary>在线安装成功，为什么下次网页上传还提示 UNTRUSTED signature？</summary>
 
-方式一默认不保存公钥。如果下次改用网页上传，需要按方式二导入一次公钥。请使用 **v2.1.2 或更新版本**的安装包，旧版 APK 没有使用这把密钥签名。
+在线脚本默认只临时使用公钥。改用网页升级时，需要先[导入公钥](#通过-luci-上传-apk)。请使用 v2.1.2 或更新的安装包，更早版本未使用这把密钥签名。
 
-**提示 `wget: exited with error 8` 或 `packages.adb: unexpected end of file` 怎么办？**
-
-先看报错里的网址。如果以 `packages.adb` 结尾，是固件的软件源索引下载失败，导入主题公钥不能修复软件源。路由器能访问 GitHub 时可用方式一，它不会刷新软件源；如果 GitHub 也连不上，用方式三。
-
-**安装成功，界面为什么没变？**
-
-先到 **系统 → 系统 → 语言和界面** 确认已选中 Smartisan 并保存。若仍显示旧界面，强制刷新或用浏览器无痕窗口重新打开后台。
-
-**如何恢复原来的主题？**
-
-在「语言和界面」选回原来的主题，保存并应用即可。如果还要删除 Smartisan，切换后按安装方式执行对应命令：
-
-| 安装方式 | 在路由器终端执行 |
-| --- | --- |
-| 在线安装或网页上传 | `apk del luci-theme-smartisan` |
-| 离线安装 | `sh /tmp/luci-theme-smartisan/install.sh --uninstall` |
-
-离线安装后如果路由器已重启，先重新上传压缩包并执行 `tar -xzf /tmp/smartisan.tar.gz -C /tmp`，再运行卸载命令。
+</details>
 
 <details>
-<summary>固件开发者：编译进固件</summary>
+<summary>出现 wget: exited with error 8 或 packages.adb: unexpected end of file 怎么办？</summary>
+
+如果报错网址以 `packages.adb` 结尾，是固件的软件源索引下载失败。导入主题公钥无法修复软件源。路由器能访问 GitHub 时可用[一键安装](#一键安装或升级)，否则可选[离线安装](#离线安装)。
+
+</details>
+
+<details>
+<summary>安装成功后仍显示旧界面？</summary>
+
+先确认「界面主题」已选中 Smartisan 并保存应用，再强制刷新页面，或用无痕窗口重新打开后台。
+
+</details>
+
+<details>
+<summary>如何卸载？</summary>
+
+在「语言和界面」切换到另一个已安装的主题，保存并应用。然后按安装方式在路由器终端执行：
+
+| 安装方式 | 卸载命令 |
+| --- | --- |
+| 一键安装或网页上传 | `apk del luci-theme-smartisan` |
+| 离线安装 | `sh /tmp/luci-theme-smartisan/install.sh --uninstall` |
+
+离线安装后如果路由器已重启，先重新上传压缩包并运行 `tar -xzf /tmp/smartisan.tar.gz -C /tmp`，再执行卸载命令。
+
+</details>
+
+## 开发指南
+
+### 编译进 OpenWrt 固件
 
 在已配置 LuCI feed 的 OpenWrt 源码根目录执行：
 
 ```sh
-git clone https://github.com/AndroidDeals/luci-theme-smartisan.git package/luci-theme-smartisan
+git clone --depth=1 https://github.com/AndroidDeals/luci-theme-smartisan.git package/luci-theme-smartisan
 make menuconfig
 ```
 
-在 `LuCI → Themes` 中选中 `luci-theme-smartisan`，保存后执行 `make package/luci-theme-smartisan/compile V=s` 即可单独编译主题包。
+在 `LuCI → Themes → luci-theme-smartisan` 中选 `Y` 随固件安装，或选 `M` 只构建软件包。保存配置后，如需单独编译主题，执行：
 
-</details>
+```sh
+make package/luci-theme-smartisan/compile V=s
+```
 
-## 项目来源与致谢
+### 项目结构
 
-感谢 [huladabang](https://github.com/huladabang) 开源 [MaoFan](https://github.com/huladabang/luci-theme-maofan)。本项目在其基础上修改了视觉样式、菜单交互、日夜模式和移动端布局。模板沿用了 [LuCI Bootstrap](https://github.com/openwrt/luci/tree/master/themes/luci-theme-bootstrap) 的部分代码。
+主题使用原生 CSS、JavaScript 和 ucode 模板。离线预览与路由器共用同一份样式表，无需前端构建。
 
-本项目为非官方作品，与锤子科技无隶属关系。许可与原作者声明见 [Apache-2.0](LICENSE) 和 [NOTICE](NOTICE)。
+| 入口 | 用途 |
+| --- | --- |
+| [cascade.css](./htdocs/luci-static/smartisan/cascade.css) | 日夜配色、组件尺寸、响应式布局与插件适配 |
+| [menu-smartisan.js](./htdocs/luci-static/resources/menu-smartisan.js) | 菜单渲染、搜索、侧栏和外观切换 |
+| [ucode 模板](./ucode/template/themes/smartisan/) | 页头、页脚和登录页 |
+| [交互预览](./preview/index.html) | 使用模拟数据在浏览器中预览界面 |
+| [样式检查](./scripts/check-styles.cjs) | 检查重复规则、变量引用和控件尺寸 |
+| [发布工作流](./.github/workflows/release.yml) | 打包、签名、验证并发布 GitHub Release |
+
+修改组件前请参阅 [设计规范与检查命令](./docs/design-system.md) · [表单规范](./docs/forms.md) · [弹窗规范](./docs/dialogs.md)。
+
+## 致谢
+
+- 感谢 [huladabang](https://github.com/huladabang) 开源 [MaoFan](https://github.com/huladabang/luci-theme-maofan)。本项目在其基础上调整了视觉样式、菜单交互、日夜模式与移动端布局。
+- 部分模板沿用 [LuCI Bootstrap](https://github.com/openwrt/luci/tree/master/themes/luci-theme-bootstrap) 的代码。
+
+本项目为非官方作品，与锤子科技无隶属关系。许可与原作者声明见 [Apache License 2.0](./LICENSE) 和 [NOTICE](./NOTICE)。
