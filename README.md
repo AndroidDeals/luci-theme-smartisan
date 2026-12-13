@@ -22,6 +22,8 @@
 
 ![日间总览：分组导航、内存用量和网口连接状态](./docs/screenshots/overview.png)
 
+桌面总览来自交互预览，其余截图来自 LuCI 测试环境。图中使用示例数据，实际菜单和网口信息取决于设备与固件。
+
 | 手机 · 网口状态 | 手机 · 静态路由 | 手机 · 系统设置 |
 | :---: | :---: | :---: |
 | ![夜间查看网口连接状态](./docs/screenshots/ports.jpg) | ![切换 IPv4 与 IPv6 路由](./docs/screenshots/routes.jpg) | ![夜间修改系统设置](./docs/screenshots/system.jpg) |
@@ -29,7 +31,7 @@
 <details>
 <summary>查看桌面夜间模式与软件包管理弹窗</summary>
 
-![夜间系统设置：主机名、时区和 NTP 服务器](./docs/screenshots/settings.png)
+![夜间系统设置：主机名、描述、备注与时区](./docs/screenshots/settings.png)
 
 <p align="center"><img src="./docs/screenshots/remove.png" width="580" alt="软件包移除确认弹窗" /></p>
 
