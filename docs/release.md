@@ -1,6 +1,13 @@
 **Smartisan for LuCI · OpenWrt / ImmortalWrt 25.12**（ucode，依赖 `luci-base`）
 
-本版统一软件包移除、安装、文件上传和固件确认弹窗的按钮布局，提供签名 APK、在线安装脚本和手动安装包。基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。
+### 2.2.0 更新内容
+
+- 侧栏搜索框与下方菜单左右对齐，过滤菜单时宽度保持稳定。
+- 桌面端普通输入框、短备注和下拉框统一为 320 × 36px，窄屏自动收窄。支持自动扩展的浏览器中，长备注会随内容增高。
+- 优化手机端选项卡和长路径换行，统一按钮、间距、圆角和日夜配色。
+- 合并重复样式，新增设计规范和自动化样式检查。
+
+基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。已导入 v2.1.2 公钥的用户可直接上传新版 APK。
 
 ### 推荐：安装最新稳定版
 
