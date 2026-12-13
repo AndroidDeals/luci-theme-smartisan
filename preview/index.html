@@ -7,20 +7,23 @@
 <link rel="stylesheet" href="../htdocs/luci-static/smartisan/cascade.css">
 <style>
 	/* Preview-only helpers. */
-	.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-	.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); padding: 1.25rem; }
-	.stat-card .k { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; font-weight: 500; color: var(--muted-foreground); }
-	.stat-card .v { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-top: .375rem; }
-	.stat-card .d { font-size: .75rem; color: var(--muted-foreground); margin-top: .25rem; }
-	.spark { width: 100%; height: 2.5rem; margin-top: .75rem; }
+	.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+	.stat-grid .card { margin: 0; }
+	.stat-card .summary { margin-top: var(--space-4); }
+	#preview-ports { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); justify-items: center; row-gap: var(--space-2); }
+	#preview-ports .ifacebox { margin: 0; width: 6.25rem; }
+	.stat-card .k { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-body); font-weight: 500; color: var(--muted-foreground); }
+	.stat-card .v { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-top: var(--space-tight); }
+	.stat-card .d { font-size: var(--text-caption); color: var(--muted-foreground); margin-top: var(--space-1); }
+	.spark { width: 100%; height: var(--control-large); margin-top: var(--space-3); }
 	.preview-bar {
-		position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 200;
-		display: flex; gap: .25rem; padding: .25rem; background: var(--popover);
+		position: fixed; left: 50%; bottom: var(--space-4); transform: translateX(-50%); z-index: 200;
+		display: flex; gap: var(--space-1); padding: var(--space-1); background: var(--popover);
 		border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
 	}
-	.preview-bar button { height: 2rem; padding: 0 .75rem; border: 0; box-shadow: none; background: transparent; font-size: .8125rem; }
+	.preview-bar button { height: var(--control-compact); padding: 0 var(--space-3); border: 0; box-shadow: none; background: transparent; font-size: var(--text-small); }
 	.preview-bar button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
-	.mock-note { font-size: .75rem; color: var(--muted-foreground); margin-bottom: 1rem; }
+	.mock-note { font-size: var(--text-caption); color: var(--muted-foreground); margin-bottom: var(--space-4); }
 	#view-login .smartisan-login { min-height: auto; border-radius: var(--radius-xl); }
 </style>
 <script>
@@ -82,29 +85,29 @@
 				<h2>总览</h2>
 				<p class="mock-note">设计预览 · 轻拟物光影 + 竖条纹底纹 + 锤子蓝，数据为模拟</p>
 				<div class="stat-grid">
-					<div class="stat-card">
+					<div class="stat-card card">
 						<div class="k">CPU 负载 <span class="label success">正常</span></div>
 						<div class="v">0.42</div>
 						<div class="d">1 / 5 / 15 分钟平均负载</div>
 						<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline points="0,30 25,26 50,29 75,18 100,22 125,12 150,16 175,9 200,13" fill="none" stroke="var(--primary)" stroke-width="2"/></svg>
 					</div>
-					<div class="stat-card">
+					<div class="stat-card card">
 						<div class="k">内存</div>
 						<div class="v">40%</div>
 						<div class="d">可用内存</div>
-						<div class="cbi-progressbar" title="412 MiB / 1,024 MiB (40%)" style="margin-top:1rem"><div style="width:40%"></div></div>
+						<div class="cbi-progressbar summary" title="412 MiB / 1,024 MiB (40%)"><div style="width:40%"></div></div>
 					</div>
-					<div class="stat-card">
+					<div class="stat-card card">
 						<div class="k">WAN 吞吐</div>
 						<div class="v">↓ 86.4 <small>Mbit/s</small></div>
 						<div class="d">↑ 12.1 Mbit/s · PPPoE 已连接</div>
 						<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline points="0,34 25,20 50,26 75,10 100,18 125,8 150,20 175,12 200,16" fill="none" stroke="#3fbf4f" stroke-width="2"/></svg>
 					</div>
-					<div class="stat-card">
+					<div class="stat-card card">
 						<div class="k">运行时间</div>
 						<div class="v">12 天 4 小时</div>
 						<div class="d">ImmortalWrt 25.12 · 内核 6.12</div>
-						<div style="margin-top:1rem"><span class="label">aarch64</span> <span class="label">MT7981</span></div>
+						<div class="summary"><span class="label">aarch64</span> <span class="label">MT7981</span></div>
 					</div>
 				</div>
 
@@ -117,7 +120,7 @@
 				</div>
 				<div class="cbi-section">
 					<h3>端口状态</h3>
-					<div id="preview-ports" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));justify-items:center;row-gap:.5rem"></div>
+					<div id="preview-ports"></div>
 				</div>
 				<div class="cbi-section">
 					<h3>网络接口</h3>
@@ -336,7 +339,6 @@
 		var up = name === 'lan1' || name === 'wan';
 		var port = document.createElement('div');
 		port.className = 'ifacebox';
-		port.style.cssText = 'margin:0;width:100px';
 		port.innerHTML = '<div class="ifacebox-head">' + name + '</div>' +
 			'<div class="ifacebox-body"><img alt=""><br>' + (up ? '1 GbE' : '未连接') + '</div>';
 		// Match the LuCI resource URL without requesting firmware assets offline.

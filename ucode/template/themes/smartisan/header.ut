@@ -40,7 +40,7 @@
 			} catch (e) { /* private mode etc. — fall back to light */ }
 		})();
 	</script>
-	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.1.2">
+	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.2.0">
 	<link rel="icon" href="{{ media }}/logo.svg?v=2.0.2" sizes="any" type="image/svg+xml">
 	{% if (node?.css): %}
 	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
