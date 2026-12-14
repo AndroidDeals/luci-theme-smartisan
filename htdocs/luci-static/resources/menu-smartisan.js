@@ -139,7 +139,9 @@ return baseclass.extend({
 
 	/* -------------------------------------------------------- Ctrl+K filter */
 	initFilter: function() {
-		var input = document.getElementById('smartisan-nav-filter');
+		var self = this,
+		    input = document.getElementById('smartisan-nav-filter'),
+		    nav = document.getElementById('smartisan-nav');
 		if (!input)
 			return;
 
@@ -156,6 +158,9 @@ return baseclass.extend({
 
 		input.addEventListener('input', function() {
 			var q = input.value.trim().toLowerCase(), anyVisible = false;
+
+			if (q && self.unfilteredNavScroll == null)
+				self.unfilteredNavScroll = nav.scrollTop;
 
 			document.querySelectorAll('.smartisan-nav-group').forEach(function(group) {
 				var groupMatch = !q ||
@@ -183,6 +188,10 @@ return baseclass.extend({
 			var empty = document.querySelector('.smartisan-nav-empty');
 			if (empty)
 				empty.style.display = anyVisible ? 'none' : '';
+			if (!q && self.unfilteredNavScroll != null) {
+				nav.scrollTop = self.unfilteredNavScroll;
+				self.unfilteredNavScroll = null;
+			}
 		});
 
 		input.addEventListener('keydown', function(ev) {
@@ -239,16 +248,24 @@ return baseclass.extend({
 	},
 
 	renderSidebar: function(mode) {
-		var nav = document.getElementById('smartisan-nav'),
-		    dispatch = L.env.dispatchpath || [];
+		var self = this,
+		    nav = document.getElementById('smartisan-nav'),
+		    dispatch = L.env.dispatchpath || [],
+		    stateKey = 'smartisan.nav.' + mode.name,
+		    state = {},
+		    groups = new Map();
 
 		if (!nav)
 			return;
 
+		try { state = JSON.parse(sessionStorage.getItem(stateKey)) || {}; } catch (e) {}
+
 		ui.menu.getChildren(mode).forEach(function(section) {
 			var children = ui.menu.getChildren(section),
 			    isActiveSection = section.name === dispatch[1],
-			    defaultOpen = isActiveSection || section.name === 'status',
+			    wasOpen = state.groups && state.groups[section.name],
+			    defaultOpen = (isActiveSection && state.section !== section.name) ||
+				    (typeof wasOpen === 'boolean' ? wasOpen : isActiveSection || section.name === 'status'),
 			    label = _(section.title);
 
 			/* Leaf entries at section level (e.g. Logout) render as one link. */
@@ -299,6 +316,7 @@ return baseclass.extend({
 				sub
 			]);
 
+			groups.set(section.name, group);
 			nav.appendChild(group);
 		});
 
@@ -306,6 +324,19 @@ return baseclass.extend({
 			'class': 'smartisan-nav-empty', 'style': 'display:none'
 		}, _('No results found.')));
 		document.getElementById('smartisan-nav-filter').dispatchEvent(new Event('input'));
+		nav.scrollTop = state.scrollTop || 0;
+
+		window.addEventListener('pagehide', function() {
+			try {
+				sessionStorage.setItem(stateKey, JSON.stringify({
+					section: dispatch[1],
+					scrollTop: self.unfilteredNavScroll ?? nav.scrollTop,
+					groups: Object.fromEntries(Array.from(groups, function(entry) {
+						return [entry[0], entry[1].dataset.open === 'true'];
+					}))
+				}));
+			} catch (e) {}
+		});
 	},
 
 	renderBreadcrumb: function(tree) {
