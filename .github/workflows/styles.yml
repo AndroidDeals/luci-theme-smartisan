@@ -11,3 +11,16 @@ jobs:
           persist-credentials: false
       - run: npm install --prefix "$RUNNER_TEMP/styles" --ignore-scripts --no-audit --no-fund postcss@8.5.35
       - run: NODE_PATH="$RUNNER_TEMP/styles/node_modules" node scripts/check-styles.cjs
+      - name: Browser regression checks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.60.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/check-browser.cjs
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: sh scripts/check-packages.sh

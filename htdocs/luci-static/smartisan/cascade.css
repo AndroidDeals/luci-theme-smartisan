@@ -419,6 +419,7 @@ html.dark input[type="checkbox"]:not(:checked) { background: #545459; border-col
 .cbi-value > :only-child:is(textarea[rows]:not([rows="1"], [rows="2"]), div:has(> textarea[rows]:not([rows="1"], [rows="2"]):only-child)),
 .cbi-value > .cbi-value-field:only-child:has(> div > textarea[rows]:not([rows="1"], [rows="2"]):only-child) {
 	grid-column: 1 / -1;
+	& > div:has(> textarea[rows]:not([rows="1"], [rows="2"]):only-child) { width: 100%; }
 }
 /* Size the outer widget once, including LuCI's inline width:100% wrappers.
  * Explicit multiline editors keep their own row count and available width. */
@@ -939,6 +940,21 @@ html.dark :is(.ifacebox-head, .zonebadge)[style*="--zone-color-rgb"] {
 }
 #maincontent { flex: 1 1 auto; width: 100%; max-width: var(--content-width); margin: 0 auto; padding: var(--space-6); }
 #maincontent > h2:first-child, #view > h2:first-child { margin-bottom: var(--space-1); }
+
+/* Overview cards use the available content width, including when the sidebar is open. */
+[data-page="admin-status-overview"] #maincontent { container-type: inline-size; }
+@container (min-width: 56rem) {
+	[data-page="admin-status-overview"] #view {
+		display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-4); align-items: start;
+	}
+	[data-page="admin-status-overview"] #view > * { grid-column: 1 / -1; min-width: 0; }
+	[data-page="admin-status-overview"] #view > .cbi-section { margin-bottom: 0; }
+	/* LuCI memory and storage panels are small tables of progress bars. */
+	[data-page="admin-status-overview"] #view > .cbi-section:has(> div > table .cbi-progressbar):not(:has(th, .ifacebox)) {
+		grid-column: auto;
+	}
+}
 .smartisan-footer {
 	display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center;
 	padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); font-size: var(--text-caption);

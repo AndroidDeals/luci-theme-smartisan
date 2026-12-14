@@ -95,15 +95,25 @@ return baseclass.extend({
 	setSidebar: function(open) {
 		var root = document.documentElement,
 		    sidebar = document.getElementById('smartisan-sidebar'),
-		    toggle = document.getElementById('smartisan-sidebar-toggle');
+		    toggle = document.getElementById('smartisan-sidebar-toggle'),
+		    drawerOpen = mobile.matches && open;
 
 		root.setAttribute('data-sidebar', mobile.matches ? (open ? 'open' : '') : (open ? '' : 'collapsed'));
 		sidebar.inert = mobile.matches && !open;
+		document.querySelector('.smartisan-inset').inert = drawerOpen;
+		if (drawerOpen) {
+			sidebar.setAttribute('role', 'dialog');
+			sidebar.setAttribute('aria-modal', 'true');
+		} else {
+			sidebar.removeAttribute('role');
+			sidebar.removeAttribute('aria-modal');
+		}
 		toggle.setAttribute('aria-expanded', open);
 	},
 
 	initSidebar: function() {
 		var self = this,
+		    sidebar = document.getElementById('smartisan-sidebar'),
 		    toggle = document.getElementById('smartisan-sidebar-toggle'),
 		    overlay = document.getElementById('smartisan-overlay'),
 		    filter = document.getElementById('smartisan-nav-filter'),
@@ -117,7 +127,10 @@ return baseclass.extend({
 
 		self.setSidebar(!mobile.matches && desktopExpanded);
 		mobile.addEventListener('change', function() {
+			var focusInSidebar = sidebar.contains(document.activeElement);
 			self.setSidebar(!mobile.matches && desktopExpanded);
+			if (mobile.matches && focusInSidebar)
+				toggle.focus();
 		});
 		toggle.addEventListener('click', function() {
 			var open = toggle.getAttribute('aria-expanded') !== 'true';
@@ -132,8 +145,21 @@ return baseclass.extend({
 		overlay.addEventListener('click', closeDrawer);
 
 		document.addEventListener('keydown', function(ev) {
-			if (ev.key === 'Escape' && !ev.defaultPrevented && mobile.matches && toggle.getAttribute('aria-expanded') === 'true')
+			if (ev.defaultPrevented || !mobile.matches || toggle.getAttribute('aria-expanded') !== 'true')
+				return;
+			if (ev.key === 'Escape') {
+				ev.preventDefault();
 				closeDrawer();
+			} else if (ev.key === 'Tab') {
+				var stops = Array.from(sidebar.querySelectorAll('a[href], button, input')).filter(function(el) {
+					return !el.disabled && el.tabIndex >= 0 && el.getClientRects().length;
+				});
+				var first = stops[0], last = stops[stops.length - 1];
+				if (ev.shiftKey ? document.activeElement === first : document.activeElement === last) {
+					ev.preventDefault();
+					(ev.shiftKey ? last : first).focus();
+				}
+			}
 		});
 	},
 

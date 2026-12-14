@@ -1,28 +1,28 @@
-**Smartisan for LuCI · OpenWrt / ImmortalWrt 25.12**（ucode，依赖 `luci-base`）
+**Smartisan for LuCI · OpenWrt / iStoreOS / ImmortalWrt**（ucode，依赖 `luci-base`）
 
-### 2.2.0 更新内容
+### 2.3.0 更新内容
 
-- 侧栏搜索框与下方菜单左右对齐，过滤菜单时宽度保持稳定。
-- 桌面端普通输入框、短备注和下拉框统一为 320 × 36px，窄屏自动收窄。支持自动扩展的浏览器中，长备注会随内容增高。
-- 优化手机端选项卡和长路径换行，统一按钮、间距、圆角和日夜配色。
-- 合并重复样式，新增设计规范和自动化样式检查。
+- 实机「状态 → 概览」在宽桌面并排显示内存和存储卡片，手机保持单列。
+- 侧栏切页保留滚动和展开状态；手机抽屉约束键盘焦点，关闭后回到菜单按钮。
+- 备份配置编辑器占满可用宽度；页面按钮等待时显示微光，弹窗与上传进度保持原有表现。
+- 正式版同时提供 APK 和 IPK。新增浏览器回归检查及软件包安装、升级、卸载验证。
 
 基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。已导入 v2.1.2 公钥的用户可直接上传新版 APK。
 
 ### 推荐：安装最新稳定版
 
-在路由器 SSH 终端执行。脚本核验公钥指纹、安装包 SHA-256 和 APK 签名，仅本次使用该公钥。默认保留当前主题；安装后在「系统 → 系统 → 语言和界面」选择 Smartisan。
+OpenWrt / ImmortalWrt 25.12 使用签名 APK；OpenWrt / iStoreOS / ImmortalWrt 24.10 使用 IPK。在路由器 SSH 终端执行以下命令，脚本会自动选包并校验 SHA-256，APK 还会验证公钥指纹和签名。默认保留当前主题；加上 `--activate` 即可切换到 Smartisan。
 
 ```sh
 wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/online-install.sh && sh /tmp/smartisan.sh
 ```
 
-### 通过 LuCI 上传 APK
+### 通过 LuCI 上传软件包
 
-首次使用需信任签名公钥。下载附件 `online-install.sh` 至 `/tmp`，运行 `sh /tmp/online-install.sh --import-key`。该操作允许系统信任此密钥签名的所有软件包。之后在软件包管理页上传本版 `.apk`，无需关闭签名验证。旧版本安装包不适用。
+24.10 可在软件包管理页上传 `_all.ipk`。25.12 首次通过网页上传签名 APK 时，先将附件 `online-install.sh` 下载到 `/tmp`，运行 `sh /tmp/online-install.sh --import-key` 导入公钥，再上传 APK。
 
 ### 离线安装
 
-下载 `manual.tar.gz` 结尾的附件，按 `SHA256SUMS` 核验。上传至 `/tmp`，解压后执行 `sh /tmp/luci-theme-smartisan/install.sh`。此方式直接启用主题，不由 APK 管理，勿与 APK 安装混用。
+下载 `manual.tar.gz` 结尾的附件，按 `SHA256SUMS` 核验。上传至 `/tmp`，解压后执行 `sh /tmp/luci-theme-smartisan/install.sh`。此方式直接启用主题，不由包管理器管理。
 
 [安装、备份与卸载说明](https://github.com/AndroidDeals/luci-theme-smartisan#安装到路由器)

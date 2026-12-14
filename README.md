@@ -21,9 +21,9 @@
 
 红底白锤、细竖纹背景、线框图标，配上带内高光的按钮和开关。熟悉的 LuCI 菜单仍在左侧，按 `Ctrl + K` 或 `⌘ + K` 就能搜索。
 
-![ImmortalWrt 实机截图：Smartisan 夜间模式下的状态概览，显示系统、内存和存储面板](./docs/screenshots/overview.png)
+![ImmortalWrt 实机截图：Smartisan 日间模式的状态概览，系统信息下方是并排的内存和存储卡片](./docs/screenshots/overview.png)
 
-上图截自运行 ImmortalWrt 25.12 的路由器，展示安装 Smartisan 后的 **状态 → 概览**（夜间模式）。具体面板和菜单会随固件、设备及已安装的插件而变化。
+上图截自运行 ImmortalWrt 25.12 的路由器，展示 Smartisan 的 **状态 → 概览**（日间模式）。具体面板和菜单会随固件、设备及已安装的插件而变化。
 
 | 手机 · 网口状态 | 手机 · 静态路由 | 手机 · 系统设置 |
 | :---: | :---: | :---: |
@@ -46,8 +46,8 @@
 
 - **菜单搜索**：输入插件名或菜单名即可展开匹配分组，清空搜索后恢复原来的展开状态。
 - **三种外观**：日间、夜间或跟随系统。电脑和手机可以分别记住自己的选择。
-- **状态总览**：内存用量同时显示容量和百分比。支持上报网口状态的设备会用绿色标出已连接的端口。
-- **移动端布局**：侧栏收进抽屉，网络接口按卡片排列，长路径和校验值可以换行查看。
+- **状态总览**：桌面空间充足时，内存和存储卡片并排，系统和网络面板保留整行。手机上按单列显示，数据和面板来自固件自带的 LuCI。
+- **移动端布局**：侧栏收进抽屉，打开后键盘焦点留在菜单内，按 `Esc` 关闭并返回菜单按钮。网络接口按卡片排列，长路径和校验值可以换行查看。
 - **本地资源**：使用系统字体、CSS 和内置图标，打开路由器后台无需加载外部字体或 CDN 资源。
 
 <a id="安装到路由器"></a>
@@ -73,20 +73,16 @@ iStoreOS 22.03 和其他使用旧版 Lua 主题模板的固件不在支持范围
 - **ImmortalWrt**：24.10 安装 IPK；25.12 安装签名 APK。
 
 ```sh
-wget -O /tmp/smartisan.sh https://raw.githubusercontent.com/AndroidDeals/luci-theme-smartisan/main/online-install.sh && sh /tmp/smartisan.sh --activate
+wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/online-install.sh && sh /tmp/smartisan.sh --activate
 ```
 
 看到「安装完成」后，回到 LuCI 按 `Ctrl + Shift + R`（Mac 用 `⌘ + Shift + R`）刷新。只想安装、暂不切换外观，可去掉 `--activate`。
 
 [在线脚本](./online-install.sh) 从 GitHub Releases 下载正式版并校验 SHA-256；安装 APK 时还会校验公钥指纹和包签名。再次运行可升级原软件包，旧主题文件会临时备份到 `/tmp/`，重启后清除。
 
-**24.10 的最新 Release 尚无 IPK 时**，可以从[手动构建](#手动构建安装包)下载 IPK 并在 **系统 → 软件包 → 上传软件包** 安装，或直接在线安装 GitHub `main` 的源码：
+### 通过 LuCI 上传 IPK
 
-```sh
-wget -O /tmp/smartisan.sh https://raw.githubusercontent.com/AndroidDeals/luci-theme-smartisan/main/online-install.sh && sh /tmp/smartisan.sh --from-source
-```
-
-源码安装会启用主题，由项目的 `install.sh` 复制文件，无软件包签名，也不由包管理器管理。已经安装 APK 或 IPK 的设备请继续使用原包管理器升级。
+在 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest) 下载 `_all.ipk`，按 `SHA256SUMS` 核对，然后在 **系统 → 软件包 → 上传软件包** 选择文件。适用于 OpenWrt、iStoreOS 和 ImmortalWrt 24.10。
 
 ### 通过 LuCI 上传 APK
 

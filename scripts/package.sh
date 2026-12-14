@@ -67,7 +67,7 @@ Section: luci
 Description: Smartisan theme for LuCI
 EOF
 cp "$work/post" "$work/control/postinst"
-cp "$work/remove" "$work/control/prerm"
+sed '1a [ "$1" != upgrade ] || exit 0' "$work/remove" > "$work/control/prerm"
 chmod 755 "$work/control/postinst" "$work/control/prerm"
 printf '2.0\n' > "$work/ipk/debian-binary"
 tar -C "$tree" -czf "$work/ipk/data.tar.gz" ./etc ./usr ./www
