@@ -21,9 +21,9 @@
 
 红底白锤、细竖纹背景、线框图标，配上带内高光的按钮和开关。熟悉的 LuCI 菜单仍在左侧，按 `Ctrl + K` 或 `⌘ + K` 就能搜索。
 
-![离线预览的演示主页：分组导航、内存用量和网口连接状态](./docs/screenshots/overview.png)
+![ImmortalWrt 实机截图：Smartisan 夜间模式下的状态概览，显示系统、内存和存储面板](./docs/screenshots/overview.png)
 
-上图是离线预览的演示主页。安装主题后，路由器继续使用固件自带的 **状态 → 概览**，不会新增独立的「主页」菜单。其余截图来自 LuCI 测试环境；实际面板、菜单和网口信息取决于设备与固件。
+上图截自运行 ImmortalWrt 25.12 的路由器，展示安装 Smartisan 后的 **状态 → 概览**（夜间模式）。具体面板和菜单会随固件、设备及已安装的插件而变化。
 
 | 手机 · 网口状态 | 手机 · 静态路由 | 手机 · 系统设置 |
 | :---: | :---: | :---: |
@@ -38,7 +38,9 @@
 
 </details>
 
-**不装到路由器也能试用。** [下载预览 ZIP](https://github.com/AndroidDeals/luci-theme-smartisan/archive/refs/heads/main.zip)，解压后用浏览器打开 `preview/index.html`，即可切换总览、设置表单和登录页。预览使用模拟数据，不连接路由器。
+### 离线演示
+
+[下载预览 ZIP](https://github.com/AndroidDeals/luci-theme-smartisan/archive/refs/heads/main.zip)，解压后用浏览器打开 `preview/index.html`，即可试用演示概览、设置表单和登录页。演示概览使用模拟数据，其布局独立于路由器的「状态 → 概览」。
 
 ## 功能特性
 
