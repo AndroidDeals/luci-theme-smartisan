@@ -3,25 +3,32 @@ on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: '发布 GitHub Release（仅限 vX.Y.Z tag）；不勾选时只生成构建附件'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  publish:
-    if: github.ref_type == 'tag'
+  build:
+    if: github.ref_protected || github.ref_type == 'tag' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Build and verify signed noarch APK
+      - name: Build and verify APK, IPK and offline archive
         env:
           SMARTISAN_APK_KEY: ${{ secrets.SMARTISAN_APK_KEY }}
         run: |
           set -eu
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=v$(sed -n 's/^PKG_VERSION:=//p' Makefile)
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "$version"; fi
           test -n "$SMARTISAN_APK_KEY"
           key=$(mktemp)
           trap 'rm -f "$key"' EXIT
@@ -34,8 +41,28 @@ jobs:
           docker run --rm --network none -v "$PWD:/src:ro" -w /src \
             -v "$key:/signing.key:ro" -v "$PWD/dist:/dist" \
             alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc \
-            sh scripts/package.sh "$GITHUB_REF_NAME"
+            sh scripts/package.sh "$version"
           (cd dist && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: smartisan-installers
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: smartisan-installers
+          path: dist
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

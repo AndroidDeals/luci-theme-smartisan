@@ -5,7 +5,8 @@ name=luci-theme-smartisan
 version=$(sed -n 's/^PKG_VERSION:=//p' Makefile)
 release=$(sed -n 's/^PKG_RELEASE:=//p' Makefile)
 test "v$version" = "$1"
-grep -Fq "cascade.css?v=$version\"" ucode/template/themes/smartisan/header.ut
+grep -Fq "cascade.css?v=$version\"" ucode/template/themes/smartisan/header.ut ||
+ grep -Fq "cascade.css?v=$version&amp;" ucode/template/themes/smartisan/header.ut
 pkg=$name-$version-r$release
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -51,9 +52,32 @@ apk mkpkg --info "name:$name" --info "version:$version-r$release" --info arch:no
  --script post-install:"$work/post" --script post-upgrade:"$work/upgrade" --script pre-deinstall:"$work/remove" \
  --files "$tree" --sign-key /signing.key --output "/dist/$pkg.apk"
 apk verify --keys-dir "$PWD/keys" "/dist/$pkg.apk"
+
+# opkg expects a gzip-compressed tar with the same members as OpenWrt's ipkg-build.
+ipk=${name}_${version}-${release}_all.ipk
+mkdir "$work/ipk" "$work/control"
+cat > "$work/control/control" <<EOF
+Package: $name
+Version: $version-$release
+Architecture: all
+Depends: luci-base
+Maintainer: AndroidDeals
+License: Apache-2.0
+Section: luci
+Description: Smartisan theme for LuCI
+EOF
+cp "$work/post" "$work/control/postinst"
+cp "$work/remove" "$work/control/prerm"
+chmod 755 "$work/control/postinst" "$work/control/prerm"
+printf '2.0\n' > "$work/ipk/debian-binary"
+tar -C "$tree" -czf "$work/ipk/data.tar.gz" ./etc ./usr ./www
+tar -C "$work/control" -czf "$work/ipk/control.tar.gz" .
+tar -C "$work/ipk" -czf "/dist/$ipk" ./debian-binary ./data.tar.gz ./control.tar.gz
+tar -xOzf "/dist/$ipk" ./control.tar.gz | tar -xOzf - ./control | grep -Fx "Version: $version-$release"
+
 cp -R htdocs ucode install.sh LICENSE NOTICE "$work/$name/"
 find "$work/$name" -name .DS_Store -delete
 tar -C "$work" -czf "/dist/$name-$version-manual.tar.gz" "$name"
 cp keys/androiddeals-smartisan.pem online-install.sh /dist/
 cd /dist
-sha256sum "$pkg.apk" "$name-$version-manual.tar.gz" androiddeals-smartisan.pem online-install.sh > SHA256SUMS
+sha256sum "$pkg.apk" "$ipk" "$name-$version-manual.tar.gz" androiddeals-smartisan.pem online-install.sh > SHA256SUMS

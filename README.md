@@ -4,12 +4,13 @@
 
 # Smartisan for LuCI
 
-一款受 Smartisan OS 启发的 OpenWrt / ImmortalWrt 路由器管理主题，基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。
+一款受 Smartisan OS 启发的 OpenWrt / iStoreOS / ImmortalWrt 路由器管理主题，基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。
 
 [![最新版本](https://img.shields.io/github/v/release/AndroidDeals/luci-theme-smartisan?style=flat-square&color=ba3434)](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest)
 [![下载量](https://img.shields.io/github/downloads/AndroidDeals/luci-theme-smartisan/total?style=flat-square)](https://github.com/AndroidDeals/luci-theme-smartisan/releases)
 [![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-00a2e8?style=flat-square)](https://openwrt.org/)
 [![ImmortalWrt 25.12](https://img.shields.io/badge/ImmortalWrt-25.12-586573?style=flat-square)](https://immortalwrt.org/)
+[![iStoreOS 24.10](https://img.shields.io/badge/iStoreOS-24.10-5b6bc0?style=flat-square)](https://github.com/istoreos/istoreos)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square)](./LICENSE)
 
 [界面预览](#界面预览) · [功能特性](#功能特性) · [快速上手](#快速上手) · [外观设置](#外观设置) · [常见问题](#常见问题) · [开发指南](#开发指南) · [致谢](#致谢)
@@ -20,9 +21,9 @@
 
 红底白锤、细竖纹背景、线框图标，配上带内高光的按钮和开关。熟悉的 LuCI 菜单仍在左侧，按 `Ctrl + K` 或 `⌘ + K` 就能搜索。
 
-![日间总览：分组导航、内存用量和网口连接状态](./docs/screenshots/overview.png)
+![离线预览的演示主页：分组导航、内存用量和网口连接状态](./docs/screenshots/overview.png)
 
-桌面总览来自交互预览，其余截图来自 LuCI 测试环境。图中使用示例数据，实际菜单和网口信息取决于设备与固件。
+上图是离线预览的演示主页。安装主题后，路由器继续使用固件自带的 **状态 → 概览**，不会新增独立的「主页」菜单。其余截图来自 LuCI 测试环境；实际面板、菜单和网口信息取决于设备与固件。
 
 | 手机 · 网口状态 | 手机 · 静态路由 | 手机 · 系统设置 |
 | :---: | :---: | :---: |
@@ -51,19 +52,39 @@
 
 ## 快速上手
 
-在 **状态 → 概览** 查看固件版本。主题适用于已安装 LuCI、使用 `ucode` 模板的 **OpenWrt / ImmortalWrt 25.12**。安装主题无需重刷固件。使用 `opkg` 的系统不能安装本项目的 `.apk` 包。
+在 **状态 → 概览** 查看固件版本。主题需要已安装 LuCI，且 LuCI 使用 `ucode` 模板。安装主题无需重刷固件。
+
+| 系统 | 固件版本 | 安装包 |
+| --- | --- | --- |
+| OpenWrt | 24.10 / 25.12 | 24.10 用 `.ipk`；25.12 用 `.apk` |
+| iStoreOS | 24.10 | `.ipk` |
+| ImmortalWrt | 24.10 / 25.12 | 24.10 用 `.ipk`；25.12 用 `.apk` |
+
+iStoreOS 22.03 和其他使用旧版 Lua 主题模板的固件不在支持范围内。
 
 ### 一键安装或升级
 
-通过 SSH 登录路由器（例如 `ssh root@192.168.1.1`，请替换为实际地址），在**路由器终端**执行：
+通过 SSH 登录路由器（例如 `ssh root@192.168.1.1`，请替换为实际地址）。以下三个系统可在**路由器终端**运行同一条命令，脚本会自动选择安装包：
+
+- **OpenWrt**：24.10 安装 IPK；25.12 安装签名 APK。
+- **iStoreOS 24.10**：安装 IPK。
+- **ImmortalWrt**：24.10 安装 IPK；25.12 安装签名 APK。
 
 ```sh
-wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/online-install.sh && sh /tmp/smartisan.sh --activate
+wget -O /tmp/smartisan.sh https://raw.githubusercontent.com/AndroidDeals/luci-theme-smartisan/main/online-install.sh && sh /tmp/smartisan.sh --activate
 ```
 
 看到「安装完成」后，回到 LuCI 按 `Ctrl + Shift + R`（Mac 用 `⌘ + Shift + R`）刷新。只想安装、暂不切换外观，可去掉 `--activate`。
 
-[在线脚本](./online-install.sh) 下载最新正式版，校验公钥指纹、SHA-256 和 APK 签名。它只在本次安装时使用项目公钥，不刷新软件源。再次运行即可升级 APK 版，旧主题文件会临时备份到 `/tmp/`，重启后清除。
+[在线脚本](./online-install.sh) 从 GitHub Releases 下载正式版并校验 SHA-256；安装 APK 时还会校验公钥指纹和包签名。再次运行可升级原软件包，旧主题文件会临时备份到 `/tmp/`，重启后清除。
+
+**24.10 的最新 Release 尚无 IPK 时**，可以从[手动构建](#手动构建安装包)下载 IPK 并在 **系统 → 软件包 → 上传软件包** 安装，或直接在线安装 GitHub `main` 的源码：
+
+```sh
+wget -O /tmp/smartisan.sh https://raw.githubusercontent.com/AndroidDeals/luci-theme-smartisan/main/online-install.sh && sh /tmp/smartisan.sh --from-source
+```
+
+源码安装会启用主题，由项目的 `install.sh` 复制文件，无软件包签名，也不由包管理器管理。已经安装 APK 或 IPK 的设备请继续使用原包管理器升级。
 
 ### 通过 LuCI 上传 APK
 
@@ -76,7 +97,7 @@ wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/r
    wget -O /tmp/smartisan.sh https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest/download/online-install.sh && sh /tmp/smartisan.sh --import-key
    ```
 
-2. 在电脑上打开 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest)，从 **Assets** 下载 `luci-theme-smartisan-…-r1.apk`。
+2. 在电脑上打开 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest)，从 **Assets** 下载 `luci-theme-smartisan-…-r….apk`。
 3. 进入 **系统 → 软件包 → 上传软件包**，选择 `.apk` 并确认安装，然后按[外观设置](#外观设置)启用主题。
 
 <details>
@@ -94,7 +115,7 @@ e86f02c2ee2f1d9f5dc68cb2729d51f359da298e5c5999958134354d519861f1
 
 ### 离线安装
 
-路由器无法访问 GitHub 时，可以用电脑下载安装包。此方式直接复制文件，**不由 APK 管理**。已安装 APK 版的用户请继续使用 APK 升级。
+路由器无法访问 GitHub 时，可以用电脑下载安装包。已有软件包版的用户请继续用同一包管理器升级。下方的离线压缩包安装直接复制文件，不由 `apk` 或 `opkg` 管理。
 
 1. 从 [最新发布页](https://github.com/AndroidDeals/luci-theme-smartisan/releases/latest) 下载以 `-manual.tar.gz` 结尾的附件和 `SHA256SUMS`，核对压缩包的 SHA-256。不要选择 GitHub 自动生成的 `Source code`。
 2. 将压缩包改名为 `smartisan.tar.gz`，在电脑上打开文件所在目录的终端，替换路由器地址后执行：
@@ -149,14 +170,25 @@ e86f02c2ee2f1d9f5dc68cb2729d51f359da298e5c5999958134354d519861f1
 
 | 安装方式 | 卸载命令 |
 | --- | --- |
-| 一键安装或网页上传 | `apk del luci-theme-smartisan` |
-| 离线安装 | `sh /tmp/luci-theme-smartisan/install.sh --uninstall` |
+| APK（25.12） | `apk del luci-theme-smartisan` |
+| IPK（24.10） | `opkg remove luci-theme-smartisan` |
+| 源码或离线压缩包 | 解压下载的源码或离线包，在解压目录运行 `sh install.sh --uninstall` |
 
-离线安装后如果路由器已重启，先重新上传压缩包并运行 `tar -xzf /tmp/smartisan.tar.gz -C /tmp`，再执行卸载命令。
+如果解压目录已被清理，请重新下载并解压，再执行卸载命令。
 
 </details>
 
 ## 开发指南
+
+### 手动构建安装包
+
+在 GitHub 打开 [Actions → Signed LuCI release](https://github.com/AndroidDeals/luci-theme-smartisan/actions/workflows/release.yml)，点击 **Run workflow**，选择 `main` 后运行。任务完成后，在该次运行的 **Artifacts** 下载 `smartisan-installers`，其中包含：
+
+- 签名 `.apk`：OpenWrt / ImmortalWrt 25.12。
+- 通用 `_all.ipk`：OpenWrt / iStoreOS / ImmortalWrt 24.10。
+- `-manual.tar.gz` 离线包、在线安装脚本、APK 签名公钥及 `SHA256SUMS`。
+
+主题包与 CPU 架构无关，无需为各机型分别编译。手动从 `main` 构建只生成附件；推送版本 tag 或在版本 tag 上显式选中发布选项才会创建 Release。APK 构建需要仓库配置 `SMARTISAN_APK_KEY`，且密钥须与仓库中的公钥匹配。
 
 ### 编译进 OpenWrt 固件
 
@@ -184,7 +216,7 @@ make package/luci-theme-smartisan/compile V=s
 | [ucode 模板](./ucode/template/themes/smartisan/) | 页头、页脚和登录页 |
 | [交互预览](./preview/index.html) | 使用模拟数据在浏览器中预览界面 |
 | [样式检查](./scripts/check-styles.cjs) | 检查重复规则、变量引用和控件尺寸 |
-| [发布工作流](./.github/workflows/release.yml) | 打包、签名、验证并发布 GitHub Release |
+| [构建与发布工作流](./.github/workflows/release.yml) | 手动打包、签名、验证并上传构建附件，支持按 tag 发布 |
 
 修改组件前请参阅 [设计规范与检查命令](./docs/design-system.md) · [表单规范](./docs/forms.md) · [弹窗规范](./docs/dialogs.md)。
 
