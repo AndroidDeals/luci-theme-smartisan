@@ -50,6 +50,10 @@ const args = new URLSearchParams(location.search);
 const firstSample = new Promise(resolve => { window.releaseSample = resolve; });
 const rpc = { declare: ({ method }) => async () => {
     if (method === 'board') return { hostname: 'router' };
+    if (method === 'history' && args.has('recorded')) {
+        const now = Date.now();
+        return { now, samples: Array.from({ length: 13 }, (_, i) => ({ time: now - 62000 + i * 5000, load: 0.5, cpu: 20 })) };
+    }
     if (method === 'info') {
         await firstSample;
         return args.has('fail') ? {} : { load: [32768, 65535, 0], memory: { total: 1024, free: 512 }, root: { total: 64, used: 32 } };
@@ -180,6 +184,16 @@ ${footer}
         await page.evaluate(() => window.releaseSample());
         await page.locator('#system').waitFor({ state: 'visible' });
         assert.equal(await dashboard.count(), 0);
+
+        const newTab = await browser.newPage();
+        await newTab.route('http://smartisan.test/**', route => route.fulfill({ contentType: 'text/html', body: `${fixture}<script>${boot}${overviewBoot}</script>` }));
+        await newTab.goto('http://smartisan.test/admin/status/p0?monitor&recorded');
+        await newTab.evaluate(() => window.releaseSample());
+        const recordedPlot = newTab.locator('.sm-graph g.sm-links path').first();
+        await recordedPlot.waitFor({ state: 'attached' });
+        assert.equal((await recordedPlot.getAttribute('d')).split('L').length, 13);
+        assert.equal(await newTab.evaluate(() => Object.keys(sessionStorage).some(key => key.startsWith('smartisan.monitor.history'))), false);
+        await newTab.close();
         console.log('PASS: overview loading, history and fallback, editors, loading button, sidebar state and mobile focus');
     } finally {
         await browser.close();

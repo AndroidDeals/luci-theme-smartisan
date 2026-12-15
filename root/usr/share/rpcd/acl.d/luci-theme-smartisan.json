@@ -1,0 +1,8 @@
+{
+	"luci-theme-smartisan": {
+		"description": "Read Smartisan router monitoring history",
+		"read": {
+			"ubus": { "smartisan": ["history"] }
+		}
+	}
+}

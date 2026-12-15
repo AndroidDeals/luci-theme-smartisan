@@ -83,6 +83,31 @@ for firmware in 24.10.8 25.12.6; do
         test -f /www/luci-static/smartisan/cascade.css
         test -f /www/luci-static/resources/view/smartisan/monitor.js
         test -f /usr/share/ucode/luci/template/themes/smartisan/header.ut
+        test -x /etc/init.d/smartisan-monitor
+        test -f /etc/rc.d/S95smartisan-monitor
+        test -f /usr/share/rpcd/acl.d/luci-theme-smartisan.json
+        now=$(date +%s)
+        printf "[{\"time\":%s},{\"time\":%s}]\n" "$(((now - 310) * 1000))" "$(((now - 60) * 1000))" > /var/run/smartisan-monitor/history.json
+        ubusd </dev/null >/dev/null 2>&1 &
+        ubus_pid=$!
+        rpcd </dev/null >/dev/null 2>&1 &
+        rpc_pid=$!
+        ucode /usr/libexec/smartisan-monitor.uc </dev/null &
+        collector=$!
+        trap "kill $collector $rpc_pid $ubus_pid 2>/dev/null || true" EXIT
+        sleep 7
+        ubus call smartisan history | ucode -e '\''
+            import { stdin } from "fs";
+            const result = json(stdin.read("all"));
+            const samples = result.samples;
+            assert(length(samples) == 3);
+            assert(result.now - samples[0].time >= 60000 && result.now - samples[0].time < 70000);
+            assert(samples[-1].time - samples[-2].time >= 4900);
+            assert(type(samples[-1].cpu) in ["int", "double"]);
+            assert(samples[-1].total > 0 && samples[-1].load >= 0 && samples[-1].proc > 0);
+        '\''
+        kill -KILL "$collector"
+        wait "$collector" 2>/dev/null || true
         if [ "$manager" = apk ]; then
             apk list --repositories-file /dev/null --installed "$name" | grep -F "$name-$2-r$3 "
             apk del --no-network --repositories-file /dev/null "$name"
@@ -98,6 +123,10 @@ for firmware in 24.10.8 25.12.6; do
         test ! -f /www/luci-static/smartisan/cascade.css
         test ! -f /www/luci-static/resources/view/smartisan/monitor.js
         test ! -f /usr/share/ucode/luci/template/themes/smartisan/header.ut
+        test ! -e /etc/rc.d/S95smartisan-monitor
+        test ! -e /usr/libexec/smartisan-monitor.uc
+        test ! -e /usr/share/rpcd/ucode/smartisan
+        test ! -e /var/run/smartisan-monitor/history.json
     ' sh "$manager" "$version" "$((release + 1))" < "$work/test.tar"
     docker image rm "$image" >/dev/null
 done

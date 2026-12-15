@@ -14,7 +14,7 @@ tree=$work/root
 mkdir -p "$tree/www" "$tree/usr/share/ucode/luci" "$tree/lib/apk/packages" "$work/$name"
 cp -R htdocs/. "$tree/www/"
 cp -R ucode/template "$tree/usr/share/ucode/luci/"
-cp -R root/etc "$tree/"
+cp -R root/. "$tree/"
 find "$tree" -name .DS_Store -delete
 chown -R 0:0 "$tree"
 chmod -R u=rwX,go=rX "$tree"
@@ -44,6 +44,10 @@ if [ "$(uci -q get luci.main.mediaurlbase)" = /luci-static/smartisan ]; then
  fi
 fi
 uci -q delete luci.themes.Smartisan && uci commit luci
+/etc/init.d/smartisan-monitor stop >/dev/null 2>&1 || true
+/etc/init.d/smartisan-monitor disable
+rm -f /var/run/smartisan-monitor/history.json /var/run/smartisan-monitor/history.json.new
+rmdir /var/run/smartisan-monitor 2>/dev/null || true
 exit 0
 EOF
 apk mkpkg --info "name:$name" --info "version:$version-r$release" --info arch:noarch \
@@ -75,7 +79,7 @@ tar -C "$work/control" -czf "$work/ipk/control.tar.gz" .
 tar -C "$work/ipk" -czf "/dist/$ipk" ./debian-binary ./data.tar.gz ./control.tar.gz
 tar -xOzf "/dist/$ipk" ./control.tar.gz | tar -xOzf - ./control | grep -Fx "Version: $version-$release"
 
-cp -R htdocs ucode install.sh LICENSE NOTICE "$work/$name/"
+cp -R htdocs ucode root install.sh LICENSE NOTICE "$work/$name/"
 find "$work/$name" -name .DS_Store -delete
 tar -C "$work" -czf "/dist/$name-$version-manual.tar.gz" "$name"
 cp keys/androiddeals-smartisan.pem online-install.sh /dist/

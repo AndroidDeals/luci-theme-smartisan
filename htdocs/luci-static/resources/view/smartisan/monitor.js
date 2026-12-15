@@ -11,9 +11,11 @@ const valid = Number.isFinite;
 const interval = Math.max(5, Number(L.env.pollinterval) || 5);
 const historyWindow = 300000;
 const maxSamples = 60;
+const recorderGap = 11000;
 const sampleGap = interval * 2200;
 const info = rpc.declare({ object: 'system', method: 'info' });
 const board = rpc.declare({ object: 'system', method: 'board' });
+const routerHistory = rpc.declare({ object: 'smartisan', method: 'history' });
 const processes = rpc.declare({ object: 'luci', method: 'getProcessList', expect: { result: [] } });
 const connections = rpc.declare({ object: 'luci', method: 'getRealtimeStats', params: ['mode'], expect: { result: [] } });
 const mounts = rpc.declare({ object: 'luci', method: 'getMountPoints', expect: { result: [] } });
@@ -78,9 +80,8 @@ function chart(key, title, series, format, fixed) {
 	const legend = el('div', 'sm-legend');
 	series.forEach(([name, label, color]) => legend.append(el('span', 'sm-' + color, label)));
 	card.append(header, graph, legend);
-	function draw(samples, text) {
+	function draw(samples, text, now, gap) {
 		current.textContent = text;
-		const now = samples.at(-1).time;
 		const start = Math.min(now - interval * 2000, samples[0].time);
 		const end = secondary ? 294 : 318;
 		const x = time => 48 + (end - 48) * (time - start) / (now - start);
@@ -104,7 +105,7 @@ function chart(key, title, series, format, fixed) {
 			for (const sample of samples) {
 				if (!valid(sample[name])) { previous = 0; continue; }
 				const px = x(sample.time), py = 116 - 104 * Math.min(1, sample[name] / limit);
-				if (sample.time - previous > sampleGap) {
+				if (sample.time - previous > gap) {
 					if (segmentLength === 1) isolated += point;
 					segmentLength = 0;
 				}
@@ -184,45 +185,59 @@ return baseclass.extend({
 			if (running || !main.isConnected || (root.isConnected && document.hidden)) return;
 			running = true;
 			try {
-				const [data, net, ct, list] = await Promise.all([info(), wan().catch(() => ({})), connections('conntrack').catch(() => []), processes().catch(() => [])]);
+				const [data, recorded] = await Promise.all([info(), routerHistory().catch(() => null)]);
 				if (!data?.memory || (!root.isConnected && !loading.isConnected)) return;
-				const time = Date.now(), last = history.at(-1);
-				const elapsed = last ? (time - last.time) / 1000 : 0;
-				const delta = key => elapsed > 0 && elapsed * 1000 <= sampleGap && last.iface === net.iface &&
-					valid(last[key]) && valid(net[key]) && net[key] >= last[key] ? (net[key] - last[key]) / elapsed : null;
-				const mem = data.memory, swap = data.swap || {};
 				const system = main.querySelector('.smartisan-device-overview');
 				const rows = Array.from(system?.rows || []);
-				const cpuText = rows.find(row => /CPU/i.test(row.cells[0]?.textContent))?.cells[1]?.textContent;
-				const cpu = parseFloat(cpuText?.match(/([\d.]+)\s*%/)?.[1]);
-				const disk = data.root || {};
-				let diskTotal = disk.total * 1024, used = disk.used * 1024;
-				if (!diskTotal) {
-					const entries = await mounts().catch(() => []);
-					const mount = entries.find(m => m.mount === '/') || entries.find(m => m.mount === '/overlay');
-					diskTotal = mount?.size; used = diskTotal - mount?.free;
+				const recordedSamples = Array.isArray(recorded?.samples) && valid(recorded.now)
+					? recorded.samples.filter(sample => valid(sample?.time) && sample.time >= recorded.now - historyWindow && sample.time <= recorded.now)
+					: [];
+				let samples = recordedSamples, now = recorded?.now;
+				if (!samples.length) {
+					const [net, ct, list] = await Promise.all([wan().catch(() => ({})), connections('conntrack').catch(() => []), processes().catch(() => [])]);
+					now = Date.now();
+					const last = history.at(-1);
+					const elapsed = last ? now - last.time : 0;
+					const delta = key => elapsed > 0 && elapsed <= sampleGap && last.iface === net.iface &&
+						valid(last[key]) && valid(net[key]) && net[key] >= last[key] ? (net[key] - last[key]) * 1000 / elapsed : null;
+					const mem = data.memory, swap = data.swap || {};
+					const cpuText = rows.find(row => /CPU/i.test(row.cells[0]?.textContent))?.cells[1]?.textContent;
+					const disk = data.root || {};
+					let diskTotal = disk.total * 1024, used = disk.used * 1024;
+					if (!diskTotal) {
+						const entries = await mounts().catch(() => []);
+						const mount = entries.find(m => m.mount === '/') || entries.find(m => m.mount === '/overlay');
+						diskTotal = mount?.size;
+						used = diskTotal - mount?.free;
+					}
+					const connection = ct.at(-1);
+					history.push({ time: now, ...net, cpu: parseFloat(cpuText?.match(/([\d.]+)\s*%/)?.[1]), load: data.load?.[0] / 65536,
+						ram: mem.total - (mem.available ?? mem.free), total: mem.total, swap: swap.total - swap.free, swapTotal: swap.total,
+						disk: used, diskTotal, down: delta('rx'), up: delta('tx'), tcp: connection?.[2], udp: connection?.[1],
+						count: connection?.[1] + connection?.[2] + connection?.[3], proc: list.length || null });
+					while (history.length > maxSamples || now - history[0].time > historyWindow) history.shift();
+					try { sessionStorage.setItem(historyKey, JSON.stringify(history)); } catch (error) { /* optional storage */ }
+					samples = history;
 				}
-				const sample = { time, ...net, cpu, load: data.load?.[0] / 65535, ram: mem.total - (mem.available ?? mem.free), total: mem.total,
-					swap: swap.total - swap.free, swapTotal: swap.total, disk: used, diskTotal, down: delta('rx'), up: delta('tx'),
-					tcp: ct.at(-1)?.[2], udp: ct.at(-1)?.[1], proc: list.length || null };
-				history.push(sample);
-				while (history.length > maxSamples || time - history[0].time > historyWindow) history.shift();
-				try { sessionStorage.setItem(historyKey, JSON.stringify(history)); } catch (error) { /* optional storage */ }
+				const latest = samples.at(-1);
+				const gap = recordedSamples.length ? recorderGap : sampleGap;
+				const sample = now - latest.time <= gap ? latest : {};
 				const count = main.querySelector('.network-status-table ~ table .cbi-progressbar')?.title.split(' / ')[0];
 				const texts = {
-					traffic: size(net.rx + net.tx), speed: `↑ ${rate(sample.up)}  ↓ ${rate(sample.down)}`, uptime: uptime(data.uptime), count: count || value(sample.tcp + sample.udp + ct.at(-1)?.[3]),
-					model: device.model, arch: rows.find(row => [_('Architecture'), '架构'].includes(row.cells[0]?.textContent.trim()))?.cells[1]?.textContent || device.system, target: device.release?.target, load: data.load?.map(n => (n / 65535).toFixed(2)).join(' · '),
+					traffic: valid(sample.rx) && valid(sample.tx) ? size(sample.rx + sample.tx) : missing,
+					speed: `↑ ${rate(sample.up)}  ↓ ${rate(sample.down)}`, uptime: uptime(data.uptime), count: count || value(sample.count),
+					model: device.model, arch: rows.find(row => [_('Architecture'), '架构'].includes(row.cells[0]?.textContent.trim()))?.cells[1]?.textContent || device.system, target: device.release?.target, load: data.load?.map(n => (n / 65536).toFixed(2)).join(' · '),
 					firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname,
 					time: valid(data.localtime) ? new Date(data.localtime * 1000).toISOString().slice(0, 19).replace('T', ' ') : missing,
-					ram: size(mem.total), swap: size(swap.total), disk: size(diskTotal), iface: net.iface, tx: size(net.tx), rx: size(net.rx)
+					ram: size(data.memory.total), swap: size(data.swap?.total), disk: size(sample.diskTotal), iface: sample.iface, tx: size(sample.tx), rx: size(sample.rx)
 				};
 				for (const [key, field] of Object.entries(fields)) field.textContent = texts[key] || missing;
-				plotsByKey.cpu.draw(history, `${percent(cpu)} · ${valid(sample.load) ? sample.load.toFixed(2) : missing}`);
-				plotsByKey.ram.draw(history, `${size(sample.ram)} / ${size(mem.total)}`);
-				plotsByKey.disk.draw(history, `${size(used)} / ${size(diskTotal)}`);
-				plotsByKey.net.draw(history, texts.speed);
-				plotsByKey.links.draw(history, `TCP ${value(sample.tcp)} · UDP ${value(sample.udp)}`);
-				plotsByKey.proc.draw(history, value(sample.proc));
+				plotsByKey.cpu.draw(samples, `${percent(sample.cpu)} · ${valid(sample.load) ? sample.load.toFixed(2) : missing}`, now, gap);
+				plotsByKey.ram.draw(samples, `${size(sample.ram)} / ${size(data.memory.total)}`, now, gap);
+				plotsByKey.disk.draw(samples, `${size(sample.disk)} / ${size(sample.diskTotal)}`, now, gap);
+				plotsByKey.net.draw(samples, texts.speed, now, gap);
+				plotsByKey.links.draw(samples, `TCP ${value(sample.tcp)} · UDP ${value(sample.udp)}`, now, gap);
+				plotsByKey.proc.draw(samples, value(sample.proc), now, gap);
 				if (loading.isConnected) loading.replaceWith(root);
 			} catch (error) {
 				console.warn('Smartisan telemetry:', error);
