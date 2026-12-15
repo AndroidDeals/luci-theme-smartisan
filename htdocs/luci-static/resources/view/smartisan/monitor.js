@@ -15,7 +15,7 @@ const recorderGap = 11000;
 const sampleGap = interval * 2200;
 const info = rpc.declare({ object: 'system', method: 'info' });
 const board = rpc.declare({ object: 'system', method: 'board' });
-const routerHistory = rpc.declare({ object: 'smartisan', method: 'history' });
+const routerHistory = rpc.declare({ object: 'smartisan', method: 'history', nobatch: true });
 const processes = rpc.declare({ object: 'luci', method: 'getProcessList', expect: { result: [] } });
 const connections = rpc.declare({ object: 'luci', method: 'getRealtimeStats', params: ['mode'], expect: { result: [] } });
 const mounts = rpc.declare({ object: 'luci', method: 'getMountPoints', expect: { result: [] } });
@@ -74,9 +74,10 @@ function chart(key, title, series, format, fixed) {
 	const card = el('section', 'sm-panel sm-plot');
 	const secondary = series.find(([, , , right]) => right);
 	const header = el('div', 'sm-heading');
-	const current = el('strong', 'sm-current');
+	const current = el('strong', 'sm-current', missing);
 	header.append(icon(key), el('h3', '', title), current);
 	const graph = el('div', 'sm-graph');
+	graph.innerHTML = '<svg viewBox="0 0 330 144" aria-hidden="true"></svg>';
 	const legend = el('div', 'sm-legend');
 	series.forEach(([name, label, color]) => legend.append(el('span', 'sm-' + color, label)));
 	card.append(header, graph, legend);
@@ -131,9 +132,8 @@ async function wan() {
 }
 
 return baseclass.extend({
-	async mount(main, loading) {
-		const device = await board();
-		if (!loading.isConnected || !device?.hostname || main.querySelector('.smartisan-monitor')) return;
+	mount(main, loading) {
+		if (!loading.isConnected || main.querySelector('.smartisan-monitor')) return;
 		const root = el('section', 'smartisan-monitor');
 		const stats = el('div', 'sm-stats'), panels = el('div', 'sm-panels'), plots = el('div', 'sm-plots');
 		const fields = {};
@@ -180,22 +180,52 @@ return baseclass.extend({
 			toggle.textContent = open ? t('收起原始数据', 'Hide LuCI details') : t('查看 LuCI 原始数据', 'Show LuCI details');
 		};
 		root.append(stats, panels, plots, toggle);
-		const historyKey = 'smartisan.monitor.history.v1:' + device.hostname;
-		const history = restoreHistory(historyKey, Date.now());
+		loading.replaceWith(root);
+		let historyKey, history = [];
+		let boardPending = false;
+		function show(values) {
+			for (const [key, text] of Object.entries(values)) fields[key].textContent = text || missing;
+		}
+		async function refreshBoard() {
+			if (historyKey || boardPending) return;
+			boardPending = true;
+			try {
+				const device = await board();
+				if (!device?.hostname || !root.isConnected) return;
+				const architecture = Array.from(main.querySelector('.smartisan-device-overview')?.rows || [])
+					.find(row => [_('Architecture'), '架构'].includes(row.cells[0]?.textContent.trim()));
+				show({ model: device.model, arch: architecture?.cells[1]?.textContent || device.system,
+					target: device.release?.target, firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname });
+				historyKey = 'smartisan.monitor.history.v1:' + device.hostname;
+				const restored = restoreHistory(historyKey, Date.now());
+				history = restored.filter(sample => sample.time < (history[0]?.time ?? Infinity)).concat(history).slice(-maxSamples);
+			} catch (error) {
+				console.warn('Smartisan board info:', error);
+			} finally { boardPending = false; }
+		}
 		let running = false;
 		async function refresh() {
-			if (running || !main.isConnected || (root.isConnected && document.hidden)) return;
+			if (running || !root.isConnected || document.hidden) return;
+			refreshBoard();
 			running = true;
 			try {
-				const [data, recorded] = await Promise.all([info(), routerHistory().catch(() => null)]);
-				if (!data?.memory || (!root.isConnected && !loading.isConnected)) return;
-				const system = main.querySelector('.smartisan-device-overview');
-				const rows = Array.from(system?.rows || []);
+				const systemInfo = info().then(data => {
+					if (data?.memory && root.isConnected) show({
+						uptime: uptime(data.uptime), load: data.load?.map(n => (n / 65536).toFixed(2)).join(' · '),
+						time: valid(data.localtime) ? new Date(data.localtime * 1000).toISOString().slice(0, 19).replace('T', ' ') : missing,
+						ram: size(data.memory.total), swap: size(data.swap?.total)
+					});
+					return data;
+				}).catch(() => null);
+				const recorded = await routerHistory().catch(() => null);
+				if (!root.isConnected) return;
 				const recordedSamples = Array.isArray(recorded?.samples) && valid(recorded.now)
 					? recorded.samples.filter(sample => valid(sample?.time) && sample.time >= recorded.now - historyWindow && sample.time <= recorded.now)
 					: [];
 				let samples = recordedSamples, now = recorded?.now;
 				if (!samples.length) {
+					const data = await systemInfo;
+					if (!data?.memory || !root.isConnected) return;
 					const [net, ct, list] = await Promise.all([wan().catch(() => ({})), connections('conntrack').catch(() => []), processes().catch(() => [])]);
 					now = Date.now();
 					const last = history.at(-1);
@@ -203,6 +233,7 @@ return baseclass.extend({
 					const delta = key => elapsed > 0 && elapsed <= sampleGap && last.iface === net.iface &&
 						valid(last[key]) && valid(net[key]) && net[key] >= last[key] ? (net[key] - last[key]) * 1000 / elapsed : null;
 					const mem = data.memory, swap = data.swap || {};
+					const rows = Array.from(main.querySelector('.smartisan-device-overview')?.rows || []);
 					const cpuText = rows.find(row => /CPU/i.test(row.cells[0]?.textContent))?.cells[1]?.textContent;
 					const disk = data.root || {};
 					let diskTotal = disk.total * 1024, used = disk.used * 1024;
@@ -213,12 +244,15 @@ return baseclass.extend({
 						used = diskTotal - mount?.free;
 					}
 					const connection = ct.at(-1);
+					if (!root.isConnected) return;
 					history.push({ time: now, ...net, cpu: parseFloat(cpuText?.match(/([\d.]+)\s*%/)?.[1]), load: data.load?.[0] / 65536,
 						ram: mem.total - (mem.available ?? mem.free), total: mem.total, swap: swap.total - swap.free, swapTotal: swap.total,
 						disk: used, diskTotal, down: delta('rx'), up: delta('tx'), tcp: connection?.[2], udp: connection?.[1],
 						count: connection?.[1] + connection?.[2] + connection?.[3], proc: list.length || null });
 					while (history.length > maxSamples || now - history[0].time > historyWindow) history.shift();
-					try { sessionStorage.setItem(historyKey, JSON.stringify(history)); } catch (error) { /* optional storage */ }
+					if (historyKey) {
+						try { sessionStorage.setItem(historyKey, JSON.stringify(history)); } catch (error) { /* optional storage */ }
+					}
 					samples = history;
 				}
 				const latest = samples.at(-1);
@@ -226,27 +260,23 @@ return baseclass.extend({
 				const sample = now - latest.time <= gap ? latest : {};
 				const speed = [`↑ ${rate(sample.up)}`, `↓ ${rate(sample.down)}`];
 				const count = main.querySelector('.network-status-table ~ table .cbi-progressbar')?.title.split(' / ')[0];
-				const texts = {
+				show({
 					traffic: valid(sample.rx) && valid(sample.tx) ? size(sample.rx + sample.tx) : missing,
-					speed: speed.join('  '), uptime: uptime(data.uptime), count: count || value(sample.count),
-					model: device.model, arch: rows.find(row => [_('Architecture'), '架构'].includes(row.cells[0]?.textContent.trim()))?.cells[1]?.textContent || device.system, target: device.release?.target, load: data.load?.map(n => (n / 65536).toFixed(2)).join(' · '),
-					firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname,
-					time: valid(data.localtime) ? new Date(data.localtime * 1000).toISOString().slice(0, 19).replace('T', ' ') : missing,
-					ram: size(data.memory.total), swap: size(data.swap?.total), disk: size(sample.diskTotal), iface: sample.iface, tx: size(sample.tx), rx: size(sample.rx)
-				};
-				for (const [key, field] of Object.entries(fields)) field.textContent = texts[key] || missing;
+					speed: speed.join('  '), count: count || value(sample.count),
+					disk: size(sample.diskTotal), iface: sample.iface, tx: size(sample.tx), rx: size(sample.rx)
+				});
 				plotsByKey.cpu.draw(samples, `${percent(sample.cpu)} · ${valid(sample.load) ? sample.load.toFixed(2) : missing}`, now, gap);
-				plotsByKey.ram.draw(samples, `${size(sample.ram)} / ${size(data.memory.total)}`, now, gap);
+				plotsByKey.ram.draw(samples, `${size(sample.ram)} / ${size(sample.total)}`, now, gap);
 				plotsByKey.disk.draw(samples, `${size(sample.disk)} / ${size(sample.diskTotal)}`, now, gap);
 				plotsByKey.net.draw(samples, speed, now, gap);
 				plotsByKey.links.draw(samples, `TCP ${value(sample.tcp)} · UDP ${value(sample.udp)}`, now, gap);
 				plotsByKey.proc.draw(samples, value(sample.proc), now, gap);
-				if (loading.isConnected) loading.replaceWith(root);
+				await systemInfo;
 			} catch (error) {
 				console.warn('Smartisan telemetry:', error);
 			} finally { running = false; }
 		}
-		await refresh();
-		if (root.isConnected) poll.add(refresh, interval);
+		poll.add(refresh, interval);
+		refresh();
 	}
 });

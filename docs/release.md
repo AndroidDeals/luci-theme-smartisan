@@ -1,10 +1,9 @@
 **Smartisan for LuCI · OpenWrt / iStoreOS / ImmortalWrt**（ucode，依赖 `luci-base`）
 
-### 2.5.1 更新内容
+### 2.5.2 更新内容
 
-- 修复窄屏下「实时网络」卡片的速率和刻度文字溢出，上传与下载可分别换行。
-- 仪表盘统一使用十进制 KB、MB、GB、TB，每级按 1000 换算。
-- README 更新实机概览截图，并在底部加入 Star History 图表。
+- 概览先显示卡片，设备信息、系统数据和曲线在后台加载。路由器刚开机、数据还没就绪时，用 `—` 占位。
+- 首次采集失败时自动重试，无需刷新页面；「查看 LuCI 原始数据」仍可随时展开。
 
 基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。已导入 v2.1.2 公钥的用户可直接上传新版 APK。
 

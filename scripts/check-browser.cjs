@@ -48,8 +48,15 @@ navigation.renderSidebar(mode);
 const overviewBoot = `
 const args = new URLSearchParams(location.search);
 const firstSample = new Promise(resolve => { window.releaseSample = resolve; });
+const firstBoard = new Promise(resolve => { window.releaseBoard = resolve; });
+const firstHistory = new Promise(resolve => { window.releaseHistory = resolve; });
+let infoCalls = 0;
 const rpc = { declare: ({ method }) => async () => {
-    if (method === 'board') return { hostname: 'router' };
+    if (method === 'board') {
+        if (args.has('slow')) await firstBoard;
+        return { hostname: 'router' };
+    }
+    if (method === 'history' && args.has('slow')) await firstHistory;
     if (method === 'history' && args.has('recorded')) {
         const now = Date.now();
         return { now, samples: Array.from({ length: 13 }, (_, i) => ({
@@ -58,7 +65,8 @@ const rpc = { declare: ({ method }) => async () => {
     }
     if (method === 'info') {
         await firstSample;
-        return args.has('fail') ? {} : { load: [32768, 65535, 0], memory: { total: 1024, free: 512 }, root: { total: 64, used: 32 } };
+        if (++infoCalls === 1 && args.has('fail')) throw new Error('System RPC is not ready');
+        return { load: [32768, 65535, 0], memory: { total: 1024, free: 512 }, root: { total: 64, used: 32 } };
     }
     return [];
 } };
@@ -66,6 +74,7 @@ const network = { getWANNetworks: async () => [], getWAN6Networks: async () => [
 const poll = { add: refresh => { window.refreshMonitor = refresh; } };
 L.require = async name => {
     if (name === 'menu-smartisan') return navigation.initOverview();
+    if (args.has('noModule')) throw new Error('Dashboard module is unavailable');
     return new Function('baseclass', 'rpc', 'network', 'poll', 'L', '_', ${JSON.stringify(monitor)})({ extend: value => value }, rpc, network, poll, L, _);
 };
 ${footer}
@@ -144,21 +153,22 @@ ${footer}
         await page.goto('http://smartisan.test/admin/status/p0?monitor');
         const loading = page.locator('#smartisan-overview-loading');
         const dashboard = page.locator('.smartisan-monitor');
-        await loading.waitFor({ state: 'visible' });
-        assert.equal(await box('#system'), null);
-        assert.equal(await dashboard.count(), 0);
-        await page.evaluate(() => window.releaseSample());
         await dashboard.waitFor({ state: 'visible' });
+        assert.equal(await loading.count(), 0);
         assert.equal(await box('#system'), null);
+        assert.equal(await dashboard.locator('.sm-stats strong').first().textContent(), '—');
+        assert.equal(await dashboard.locator('.sm-plot').count(), 6);
         assert.ok(await box('#network'));
+        await page.evaluate(() => window.releaseSample());
         const loadPath = dashboard.locator('.sm-graph g.sm-links path').first();
+        await loadPath.waitFor({ state: 'attached' });
         const firstPoint = await loadPath.getAttribute('d');
         assert.match(firstPoint, /^M[^L]+$/);
         assert.equal(await dashboard.locator('.sm-graph text.sm-axis.sm-links').count(), 5);
 
         await page.reload();
         await page.evaluate(() => window.releaseSample());
-        await dashboard.waitFor({ state: 'visible' });
+        await loadPath.waitFor({ state: 'attached' });
         assert.match(await loadPath.getAttribute('d'), /^M[^L]+L/);
         assert.ok(await dashboard.getByText('1-minute load average', { exact: true }).isVisible());
         await dashboard.getByRole('button', { name: 'Show LuCI details' }).click();
@@ -177,26 +187,46 @@ ${footer}
         });
         await page.reload();
         await page.evaluate(() => window.releaseSample());
-        await dashboard.waitFor({ state: 'visible' });
+        await loadPath.waitFor({ state: 'attached' });
         assert.match(await loadPath.getAttribute('d'), /^M[^ML]+M[^ML]+$/);
         assert.equal(await dashboard.locator('.sm-graph g.sm-links circle').count(), 2);
 
         await page.goto('http://smartisan.test/admin/status/p0?monitor&fail');
-        await loading.waitFor({ state: 'visible' });
+        await dashboard.waitFor({ state: 'visible' });
         await page.evaluate(() => window.releaseSample());
+        assert.equal(await loadPath.count(), 0);
+        await dashboard.getByRole('button', { name: 'Show LuCI details' }).click();
+        assert.ok(await box('#system'));
+        await page.evaluate(() => window.refreshMonitor());
+        await loadPath.waitFor({ state: 'attached' });
+        assert.ok(await box('#system'));
+
+        await page.goto('http://smartisan.test/admin/status/p0?monitor&noModule');
         await page.locator('#system').waitFor({ state: 'visible' });
         assert.equal(await dashboard.count(), 0);
 
         const newTab = await browser.newPage();
         await newTab.route('http://smartisan.test/**', route => route.fulfill({ contentType: 'text/html', body: `${fixture}<script>${boot}${overviewBoot}</script>` }));
-        await newTab.goto('http://smartisan.test/admin/status/p0?monitor&recorded');
-        await newTab.evaluate(() => window.releaseSample());
+        await newTab.clock.install();
+        await newTab.goto('http://smartisan.test/admin/status/p0?monitor&recorded&slow');
+        const newDashboard = newTab.locator('.smartisan-monitor');
+        await newDashboard.waitFor({ state: 'visible' });
+        await newTab.clock.fastForward(9000);
+        assert.ok(await newDashboard.isVisible());
+        assert.equal(await newDashboard.locator('.sm-cells-system strong').nth(2).textContent(), '—');
+        assert.equal(await newDashboard.locator('.sm-graph g').count(), 0);
+        await newTab.evaluate(() => window.releaseHistory());
         const recordedPlot = newTab.locator('.sm-graph g.sm-links path').first();
         await recordedPlot.waitFor({ state: 'attached' });
         assert.equal((await recordedPlot.getAttribute('d')).split('L').length, 13);
+        await newTab.evaluate(() => { window.releaseBoard(); window.releaseSample(); });
+        await newDashboard.getByText('router', { exact: true }).waitFor();
         assert.equal(await newTab.evaluate(() => Object.keys(sessionStorage).some(key => key.startsWith('smartisan.monitor.history'))), false);
         const bandwidth = newTab.locator('.sm-plot').filter({ has: newTab.getByRole('heading', { name: 'Bandwidth' }) });
-        assert.deepEqual(await bandwidth.locator('.sm-current span').allTextContents(), ['↑ 1.2 GB/s', '↓ 987.7 GB/s']);
+        const speed = bandwidth.locator('.sm-current span');
+        await speed.last().waitFor({ state: 'visible' });
+        assert.deepEqual(await speed.allTextContents(), ['↑ 1.2 GB/s', '↓ 987.7 GB/s']);
+        assert.equal(await newDashboard.locator('.sm-graph g').count(), 13);
         for (const width of [320, 390, 1024, 1440]) {
             await newTab.setViewportSize({ width, height: 850 });
             assert.ok(await bandwidth.evaluate(card => {

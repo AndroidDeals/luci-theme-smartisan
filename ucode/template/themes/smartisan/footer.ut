@@ -21,7 +21,7 @@
 		if (loading) {
 			view.before(loading);
 			loading.hidden = false;
-			// Fall back to LuCI even if a module or its first RPC never finishes.
+			// Fall back to LuCI if the dashboard module cannot mount.
 			window.setTimeout(function() { loading.remove(); }, 8000);
 		}
 		L.require('menu-smartisan');
