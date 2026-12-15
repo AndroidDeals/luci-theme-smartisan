@@ -23,7 +23,7 @@
 
 ![ImmortalWrt 日间模式实机概览：侧栏、关键指标、设备信息和六张实时趋势图](./docs/screenshots/overview.png)
 
-上图截自运行 ImmortalWrt 25.12 的路由器，展示 **状态 → 概览**中端口状态以上的区域：WAN 累计流量、实时速率、运行时间、活动连接、设备信息和六张趋势图。图中的历史由路由器后台采集，每张图均覆盖至少一分钟。具体指标取决于固件提供的数据和当前账户权限。
+上图截自运行 ImmortalWrt 25.12 的路由器，展示 **状态 → 概览**中端口状态以上的区域：WAN 累计流量、实时速率、运行时间、活动连接、设备信息和六张趋势图。图中显示约五分钟的路由器后台采样，流量、容量和实时速率使用十进制单位。具体指标取决于固件提供的数据和当前账户权限。
 
 | 手机 · 网口状态 | 手机 · 静态路由 | 手机 · 系统设置 |
 | :---: | :---: | :---: |
@@ -142,7 +142,7 @@ e86f02c2ee2f1d9f5dc68cb2729d51f359da298e5c5999958134354d519861f1
 
 ### 为什么 WAN 速率和宽带套餐、测速结果不同？
 
-Smartisan 的速率来自当前选中的逻辑 WAN 接口：上传和下载分别按两次采样之间的发送、接收字节增量计算，以 B/s、KiB/s 等显示。累计流量是该接口计数器的收发总和，接口重连或计数器重置后可能从头开始。比如 `100 KiB/s ≈ 0.82 Mbps`。
+Smartisan 的速率来自当前选中的逻辑 WAN 接口：上传和下载分别按两次采样之间的发送、接收字节增量计算，以 B/s、KB/s 等十进制单位显示。累计流量是该接口计数器的收发总和，接口重连或计数器重置后可能从头开始。比如 `100 KB/s = 0.8 Mbps`。
 
 部分固件的原生「网络」面板还显示「上传总带宽 / 下载总带宽」。其中的 `1 Gbps` 可能是底层网口协商速率，也可能是固件在读不到链路速率时采用的默认参考值；它不代表宽带套餐。原生面板与 Smartisan 也可能使用不同的接口、采样时刻和单位。
 
@@ -230,3 +230,7 @@ make package/luci-theme-smartisan/compile V=s
 - 部分模板沿用 [LuCI Bootstrap](https://github.com/openwrt/luci/tree/master/themes/luci-theme-bootstrap) 的代码。
 
 本项目为非官方作品，与锤子科技无隶属关系。许可与原作者声明见 [Apache License 2.0](./LICENSE) 和 [NOTICE](./NOTICE)。
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=AndroidDeals/luci-theme-smartisan&type=Date)](https://www.star-history.com/#AndroidDeals/luci-theme-smartisan&Date)

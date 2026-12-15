@@ -22,8 +22,8 @@ const mounts = rpc.declare({ object: 'luci', method: 'getMountPoints', expect: {
 
 function size(n) {
 	if (!valid(n) || n < 0) return missing;
-	const unit = Math.min(4, Math.floor(Math.log2(Math.max(1, n)) / 10));
-	return (n / 1024 ** unit).toFixed(unit ? 1 : 0) + ' ' + ['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit];
+	const unit = Math.min(4, Math.floor(Math.log10(Math.max(1, n)) / 3));
+	return (n / 1000 ** unit).toFixed(unit ? 1 : 0) + ' ' + ['B', 'KB', 'MB', 'GB', 'TB'][unit];
 }
 const rate = n => valid(n) ? size(n) + '/s' : missing;
 const value = n => valid(n) ? String(n) : missing;
@@ -81,19 +81,21 @@ function chart(key, title, series, format, fixed) {
 	series.forEach(([name, label, color]) => legend.append(el('span', 'sm-' + color, label)));
 	card.append(header, graph, legend);
 	function draw(samples, text, now, gap) {
-		current.textContent = text;
+		current.replaceChildren(...(Array.isArray(text) ? text.map(part => el('span', '', part)) : [text]));
 		const start = Math.min(now - interval * 2000, samples[0].time);
-		const end = secondary ? 294 : 318;
-		const x = time => 48 + (end - 48) * (time - start) / (now - start);
 		const max = fixed || Math.max(4, Math.ceil(Math.max(0, ...series.flatMap(([name]) => samples.map(s => s[name]).filter(valid))) * 1.1 / 4) * 4);
 		const loadMax = secondary && Math.ceil(Math.max(1, ...samples.map(s => s[secondary[0]]).filter(valid)));
+		const labels = Array.from({ length: 5 }, (_, i) => String(format(max * (4 - i) / 4)));
+		const left = Math.max(48, 8 + Math.max(...labels.map(label => label.length)) * 7);
+		const right = secondary ? 294 : 318;
+		const x = time => left + (right - left) * (time - start) / (now - start);
 		let svg = '<svg viewBox="0 0 330 144" aria-hidden="true">';
 		for (let i = 0; i <= 4; i++) {
 			const y = 12 + i * 26;
 			const fraction = (4 - i) / 4;
 			const axis = secondary ? ` class="sm-axis sm-${series[0][2]}"` : '';
-			svg += `<path class="sm-gridline" d="M48 ${y}H${end}"/><text${axis} x="43" y="${y + 3}" text-anchor="end">${format(max * fraction)}</text>`;
-			if (secondary) svg += `<text class="sm-axis sm-${secondary[2]}" x="${end + 5}" y="${y + 3}">${loadMax * fraction}</text>`;
+			svg += `<path class="sm-gridline" d="M${left} ${y}H${right}"/><text${axis} x="${left - 5}" y="${y + 3}" text-anchor="end">${labels[i]}</text>`;
+			if (secondary) svg += `<text class="sm-axis sm-${secondary[2]}" x="${right + 5}" y="${y + 3}">${loadMax * fraction}</text>`;
 		}
 		for (let i = 0; i <= 3; i++) {
 			const time = start + (now - start) * i / 3;
@@ -222,10 +224,11 @@ return baseclass.extend({
 				const latest = samples.at(-1);
 				const gap = recordedSamples.length ? recorderGap : sampleGap;
 				const sample = now - latest.time <= gap ? latest : {};
+				const speed = [`↑ ${rate(sample.up)}`, `↓ ${rate(sample.down)}`];
 				const count = main.querySelector('.network-status-table ~ table .cbi-progressbar')?.title.split(' / ')[0];
 				const texts = {
 					traffic: valid(sample.rx) && valid(sample.tx) ? size(sample.rx + sample.tx) : missing,
-					speed: `↑ ${rate(sample.up)}  ↓ ${rate(sample.down)}`, uptime: uptime(data.uptime), count: count || value(sample.count),
+					speed: speed.join('  '), uptime: uptime(data.uptime), count: count || value(sample.count),
 					model: device.model, arch: rows.find(row => [_('Architecture'), '架构'].includes(row.cells[0]?.textContent.trim()))?.cells[1]?.textContent || device.system, target: device.release?.target, load: data.load?.map(n => (n / 65536).toFixed(2)).join(' · '),
 					firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname,
 					time: valid(data.localtime) ? new Date(data.localtime * 1000).toISOString().slice(0, 19).replace('T', ' ') : missing,
@@ -235,7 +238,7 @@ return baseclass.extend({
 				plotsByKey.cpu.draw(samples, `${percent(sample.cpu)} · ${valid(sample.load) ? sample.load.toFixed(2) : missing}`, now, gap);
 				plotsByKey.ram.draw(samples, `${size(sample.ram)} / ${size(data.memory.total)}`, now, gap);
 				plotsByKey.disk.draw(samples, `${size(sample.disk)} / ${size(sample.diskTotal)}`, now, gap);
-				plotsByKey.net.draw(samples, texts.speed, now, gap);
+				plotsByKey.net.draw(samples, speed, now, gap);
 				plotsByKey.links.draw(samples, `TCP ${value(sample.tcp)} · UDP ${value(sample.udp)}`, now, gap);
 				plotsByKey.proc.draw(samples, value(sample.proc), now, gap);
 				if (loading.isConnected) loading.replaceWith(root);

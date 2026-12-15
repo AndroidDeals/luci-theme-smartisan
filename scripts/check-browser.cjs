@@ -52,7 +52,9 @@ const rpc = { declare: ({ method }) => async () => {
     if (method === 'board') return { hostname: 'router' };
     if (method === 'history' && args.has('recorded')) {
         const now = Date.now();
-        return { now, samples: Array.from({ length: 13 }, (_, i) => ({ time: now - 62000 + i * 5000, load: 0.5, cpu: 20 })) };
+        return { now, samples: Array.from({ length: 13 }, (_, i) => ({
+            time: now - 62000 + i * 5000, load: 0.5, cpu: 20, up: 1234500000, down: 987654321000
+        })) };
     }
     if (method === 'info') {
         await firstSample;
@@ -193,6 +195,18 @@ ${footer}
         await recordedPlot.waitFor({ state: 'attached' });
         assert.equal((await recordedPlot.getAttribute('d')).split('L').length, 13);
         assert.equal(await newTab.evaluate(() => Object.keys(sessionStorage).some(key => key.startsWith('smartisan.monitor.history'))), false);
+        const bandwidth = newTab.locator('.sm-plot').filter({ has: newTab.getByRole('heading', { name: 'Bandwidth' }) });
+        assert.deepEqual(await bandwidth.locator('.sm-current span').allTextContents(), ['↑ 1.2 GB/s', '↓ 987.7 GB/s']);
+        for (const width of [320, 390, 1024, 1440]) {
+            await newTab.setViewportSize({ width, height: 850 });
+            assert.ok(await bandwidth.evaluate(card => {
+                const { left, right } = card.getBoundingClientRect();
+                return Array.from(card.querySelectorAll('.sm-current span, .sm-graph text')).every(label => {
+                    const bounds = label.getBoundingClientRect();
+                    return bounds.left >= left && bounds.right <= right;
+                });
+            }), `Bandwidth labels fit at ${width}px`);
+        }
         await newTab.close();
         console.log('PASS: overview loading, history and fallback, editors, loading button, sidebar state and mobile focus');
     } finally {
