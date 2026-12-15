@@ -81,6 +81,7 @@ for firmware in 24.10.8 25.12.6; do
         test "$(uci get luci.themes.Smartisan)" = "$path"
         test "$(uci get luci.main.mediaurlbase)" = "$path"
         test -f /www/luci-static/smartisan/cascade.css
+        test -f /www/luci-static/resources/view/smartisan/monitor.js
         test -f /usr/share/ucode/luci/template/themes/smartisan/header.ut
         if [ "$manager" = apk ]; then
             apk list --repositories-file /dev/null --installed "$name" | grep -F "$name-$2-r$3 "
@@ -95,6 +96,7 @@ for firmware in 24.10.8 25.12.6; do
         if uci -q get luci.themes.Smartisan; then exit 1; fi
         test -f /www/luci-static/bootstrap/cascade.css
         test ! -f /www/luci-static/smartisan/cascade.css
+        test ! -f /www/luci-static/resources/view/smartisan/monitor.js
         test ! -f /usr/share/ucode/luci/template/themes/smartisan/header.ut
     ' sh "$manager" "$version" "$((release + 1))" < "$work/test.tar"
     docker image rm "$image" >/dev/null

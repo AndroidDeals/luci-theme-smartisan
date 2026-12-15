@@ -7,13 +7,16 @@ const menu = fs.readFileSync('htdocs/luci-static/resources/menu-smartisan.js', '
 const header = fs.readFileSync('ucode/template/themes/smartisan/header.ut', 'utf8')
     .split('<div class="smartisan-shell">')[1].split('<main id="maincontent">')[0];
 const card = (id, content) => `<div id="${id}" class="cbi-section"><h3>${id}</h3><div>${content}</div></div>`;
-const progress = '<table><tr><td>Status</td><td><div class="cbi-progressbar">50%</div></td></tr></table>';
+const progressRow = '<tr class="tr"><td class="td">Status</td><td class="td"><div class="cbi-progressbar" title="32 MiB / 64 MiB (50%)"><div style="width:50%"></div></div></td></tr>';
+const progress = `<table class="table">${progressRow}</table>`;
+const device = ['Hostname', 'Model', 'Firmware Version', 'Uptime', 'Load Average'].map(label =>
+    `<tr class="tr"><td class="td">${label}</td><td class="td">Device data</td></tr>`).join('');
 const fixture = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <style>${css}</style><body data-page="admin-status-overview"><div class="smartisan-shell">${header}
 <main id="maincontent"><div id="view">
-${card('system', 'System information')}
+${card('system', `<table class="table">${device}</table>`)}
 ${card('unsupported', progress).replace('class="cbi-section"', 'class="cbi-section" style="display:none"')}
-${card('memory', progress)}${card('storage', progress)}${card('network', 'Network information')}
+${card('memory', `<table class="table">${progressRow.repeat(2)}</table>`)}${card('storage', progress)}${card('network', 'Network information')}
 <div class="cbi-value"><div data-idref="editor"><textarea rows="30"></textarea></div></div>
 <div class="cbi-value"><div class="cbi-value-field"><div data-idref="legacy"><textarea rows="30"></textarea></div></div></div>
 <button id="wait" class="btn">正在备份</button><div class="modal"><button class="btn spinning">等待</button></div>
@@ -38,6 +41,7 @@ const ui = { menu: { getChildren: node => node.children || [] } };
 const navigation = new Function('baseclass', 'ui', 'L', 'E', '_', ${JSON.stringify(menu)})({ extend: value => value }, ui, L, E, _);
 navigation.initSidebar();
 navigation.initFilter();
+navigation.initOverview();
 navigation.renderSidebar(mode);
 `;
 
@@ -48,7 +52,21 @@ navigation.renderSidebar(mode);
         await page.route('http://smartisan.test/**', route => route.fulfill({ contentType: 'text/html', body: `${fixture}<script>${boot}</script>` }));
         await page.goto('http://smartisan.test/admin/status/p0');
         const box = selector => page.locator(selector).boundingBox();
+        const summary = page.locator('.smartisan-device-summary');
+        const details = page.locator('.smartisan-device-firmware');
+        assert.equal(await summary.count(), 2);
+        assert.equal((await summary.nth(0).boundingBox()).y, (await summary.nth(1).boundingBox()).y);
+        assert.ok((await details.boundingBox()).y > (await summary.nth(0).boundingBox()).y);
         assert.equal((await box('#memory')).y, (await box('#storage')).y);
+        assert.equal((await box('#memory')).height, (await box('#storage')).height);
+        const memoryBar = await box('#memory tr:first-child .cbi-progressbar > div');
+        const storageBar = await box('#storage .cbi-progressbar > div');
+        assert.equal(memoryBar.y, storageBar.y);
+        assert.ok(storageBar.width >= memoryBar.width);
+        const storageMetric = page.locator('#storage .cbi-progressbar');
+        assert.equal(await storageMetric.getAttribute('data-metric-detail'), '32 MiB / 64 MiB');
+        await storageMetric.evaluate(el => { el.title = '44 MiB / 64 MiB (69%)'; });
+        assert.equal(await storageMetric.getAttribute('data-metric-percent'), '69%');
         assert.equal(await box('#unsupported'), null);
         assert.equal((await box('#system')).width, (await box('#network')).width);
         assert.ok((await box('#memory')).width < (await box('#network')).width);

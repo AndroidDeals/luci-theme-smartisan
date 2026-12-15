@@ -46,7 +46,62 @@ return baseclass.extend({
 		this.initAppearance();
 		this.initSidebar();
 		this.initFilter();
+		this.initOverview();
 		ui.menu.load().then(L.bind(this.render, this));
+	},
+
+	initOverview: function() {
+		var main = document.querySelector('[data-page="admin-status-overview"] #maincontent');
+		if (!main)
+			return;
+
+		var identity = new Set([_('Hostname'), _('Model'), '主机名', '型号']);
+		var resourceTitles = new Set([_('Memory'), _('Storage'), '内存', '存储', '記憶體', '儲存']);
+		var summary = new Set([_('Uptime'), _('Load Average'), _('CPU usage (%)'),
+			'运行时间', '已运行时长', '平均负载', 'CPU 使用率（%）', 'CPU 使用率 (%)']);
+
+		function update() {
+			main.querySelectorAll('#view > .cbi-section').forEach(function(section) {
+				var heading = section.querySelector('h3');
+				var title = heading?.firstChild?.textContent.trim();
+				section.classList.toggle('smartisan-resource-details', resourceTitles.has(title));
+			});
+			main.querySelectorAll('#view > .cbi-section > div > table:not(:has(th))').forEach(function(table) {
+				var rows = Array.from(table.rows);
+				var labels = rows.map(function(row) { return row.cells[0]?.textContent.trim(); });
+				if (!identity.has(labels[0]) || !identity.has(labels[1]) || labels[0] === labels[1])
+					return;
+				table.classList.add('smartisan-device-overview');
+				rows.forEach(function(row, i) {
+					if (identity.has(labels[i]))
+						row.classList.add('smartisan-device-identity');
+					else if (summary.has(labels[i]))
+						row.classList.add('smartisan-device-summary');
+					else if (labels[i] === _('Firmware Version') || labels[i] === '固件版本')
+						row.classList.add('smartisan-device-firmware');
+				});
+			});
+			main.querySelectorAll('#view > .cbi-section:not(:has(th, .ifacebox)) > div > table .cbi-progressbar').forEach(function(bar) {
+				// LuCI supplies the formatted capacity and percentage, including its own rounding.
+				var metric = bar.title.match(/^(.+?)\s+\((\d+(?:[.,]\d+)?%)\)$/);
+				if (metric) {
+					bar.dataset.metricDetail = metric[1];
+					bar.dataset.metricPercent = metric[2];
+				} else {
+					delete bar.dataset.metricDetail;
+					delete bar.dataset.metricPercent;
+				}
+			});
+		}
+
+		update();
+		new MutationObserver(function(records) {
+			if (records.some(function(record) { return !record.target.closest?.('.smartisan-monitor'); }))
+				update();
+		}).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
+		if (L.require)
+			L.require('view.smartisan.monitor').then(function(monitor) { monitor.mount(main); })
+				.catch(function(error) { console.warn('Smartisan overview:', error); });
 	},
 
 	/* ---------------------------------------------------------- appearance */

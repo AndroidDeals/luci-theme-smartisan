@@ -1,0 +1,207 @@
+'use strict';
+'require baseclass';
+'require rpc';
+'require network';
+'require poll';
+
+const zh = document.documentElement.lang.startsWith('zh');
+const t = (cn, en) => zh ? cn : en;
+const missing = '—';
+const valid = Number.isFinite;
+const interval = Math.max(5, Number(L.env.pollinterval) || 5);
+const info = rpc.declare({ object: 'system', method: 'info' });
+const board = rpc.declare({ object: 'system', method: 'board' });
+const processes = rpc.declare({ object: 'luci', method: 'getProcessList', expect: { result: [] } });
+const connections = rpc.declare({ object: 'luci', method: 'getRealtimeStats', params: ['mode'], expect: { result: [] } });
+const mounts = rpc.declare({ object: 'luci', method: 'getMountPoints', expect: { result: [] } });
+
+function size(n) {
+	if (!valid(n) || n < 0) return missing;
+	const unit = Math.min(4, Math.floor(Math.log2(Math.max(1, n)) / 10));
+	return (n / 1024 ** unit).toFixed(unit ? 1 : 0) + ' ' + ['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit];
+}
+const rate = n => valid(n) ? size(n) + '/s' : missing;
+const value = n => valid(n) ? String(n) : missing;
+const percent = n => valid(n) ? n.toFixed(1) + '%' : missing;
+function uptime(seconds) {
+	if (!valid(seconds)) return missing;
+	const days = Math.floor(seconds / 86400);
+	return (days ? days + t(' 天 ', 'd ') : '') + Math.floor(seconds / 3600 % 24) + t(' 小时 ', 'h ') + Math.floor(seconds / 60 % 60) + t(' 分钟', 'm');
+}
+
+// All outside text goes through textContent, including host names and firmware strings.
+function el(tag, cls, text) {
+	const node = document.createElement(tag);
+	node.className = cls;
+	if (text != null) node.textContent = text;
+	return node;
+}
+const paths = {
+	cpu: 'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+	ram: 'M3 6h18v11H3z M7 10v3m5-3v3m5-3v3M6 17v2m4-2v2m4-2v2m4-2v2',
+	disk: 'M3 13l3-9h12l3 9v7H3z M3 13h18M7 16.5h1m3 0h1',
+	net: 'M3 7h17l-4-4M21 17H4l4 4',
+	links: 'M9 15l6-6M8 11l-3 3a4 4 0 0 0 6 6l3-3M16 13l3-3a4 4 0 0 0-6-6l-3 3',
+	proc: 'M2 12h5l3-8 4 16 3-8h5',
+	clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
+	system: 'M3 4h18v13H3z M12 17v3m-5 0h10',
+	speed: 'M3 17a10 10 0 1 1 18 0M12 14l5-5 M11 14a1 1 0 1 0 2 0 1 1 0 1 0-2 0'
+};
+function icon(key) {
+	const span = el('span', 'sm-icon sm-' + key);
+	span.setAttribute('aria-hidden', 'true');
+	span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[key]}"/></svg>`;
+	return span;
+}
+
+function chart(key, title, series, format, fixed) {
+	const card = el('section', 'sm-panel sm-plot');
+	const header = el('div', 'sm-heading');
+	const current = el('strong', 'sm-current');
+	header.append(icon(key), el('h3', '', title), current);
+	const graph = el('div', 'sm-graph');
+	const legend = el('div', 'sm-legend');
+	series.forEach(([name, label, color]) => legend.append(el('span', 'sm-' + color, label)));
+	card.append(header, graph, legend);
+	function draw(samples, text) {
+		current.textContent = text;
+		const now = samples.at(-1).time;
+		const start = Math.min(now - interval * 2000, samples[0].time);
+		const x = time => 48 + 270 * (time - start) / (now - start);
+		const max = fixed || Math.max(4, Math.ceil(Math.max(0, ...series.flatMap(([name]) => samples.map(s => s[name]).filter(valid))) * 1.1 / 4) * 4);
+		let svg = '<svg viewBox="0 0 330 144" aria-hidden="true">';
+		for (let i = 0; i <= 4; i++) {
+			const y = 12 + i * 26;
+			svg += `<path class="sm-gridline" d="M48 ${y}H318"/><text x="43" y="${y + 3}" text-anchor="end">${format(max * (4 - i) / 4)}</text>`;
+		}
+		for (let i = 0; i <= 3; i++) {
+			const time = start + (now - start) * i / 3;
+			svg += `<text x="${x(time)}" y="137" text-anchor="${['start','middle','middle','end'][i]}">${new Date(time).toTimeString().slice(0, 8)}</text>`;
+		}
+		series.forEach(([name, label, color, secondary]) => {
+			const limit = secondary ? Math.max(1, ...samples.map(s => s[name]).filter(valid)) : max;
+			let line = '', previous = 0, point = '';
+			for (const sample of samples) {
+				if (!valid(sample[name])) { previous = 0; continue; }
+				const px = x(sample.time), py = 116 - 104 * Math.min(1, sample[name] / limit);
+				line += (sample.time - previous > interval * 2200 ? 'M' : 'L') + px + ' ' + py;
+				point = `<circle cx="${px}" cy="${py}" r="2.5" fill="currentColor"/>`;
+				previous = sample.time;
+			}
+			const dash = name === 'total' || name.endsWith('Total') ? 'stroke-dasharray="5 3"' : '';
+			svg += `<g class="sm-${color}"><path d="${line}" ${dash} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>${point}</g>`;
+			if (secondary) svg += `<text class="sm-${color}" x="318" y="10" text-anchor="end">${limit.toFixed(2)}</text>`;
+		});
+		graph.innerHTML = svg + '</svg>';
+	}
+	return { card, draw };
+}
+
+async function wan() {
+	const routes = await Promise.all([network.getWANNetworks(), network.getWAN6Networks()]);
+	const dev = routes.flat().map(n => n.getL3Device()).find(Boolean);
+	return dev ? { iface: dev.getName(), rx: dev.getRXBytes(), tx: dev.getTXBytes() } : {};
+}
+
+return baseclass.extend({
+	async mount(main) {
+		const device = await board();
+		if (!device?.hostname || main.querySelector('.smartisan-monitor')) return;
+		const root = el('section', 'smartisan-monitor');
+		const stats = el('div', 'sm-stats'), panels = el('div', 'sm-panels'), plots = el('div', 'sm-plots');
+		const fields = {};
+		function field(parent, key, label, glyph) {
+			const block = el('div', glyph ? 'sm-panel sm-stat' : 'sm-cell');
+			const caption = el('span', 'sm-caption', label);
+			if (glyph) caption.append(icon(glyph));
+			fields[key] = el('strong', '', missing);
+			block.append(caption, fields[key]);
+			parent.append(block);
+		}
+		field(stats, 'traffic', t('累计流量', 'WAN traffic'), 'net');
+		field(stats, 'speed', t('实时速率', 'WAN speed'), 'speed');
+		field(stats, 'uptime', t('运行时间', 'Uptime'), 'clock');
+		field(stats, 'count', t('活动连接', 'Connections'), 'links');
+		function panel(key, title, cells) {
+			const box = el('section', 'sm-panel');
+			const heading = el('div', 'sm-heading');
+			heading.append(icon(key), el('h3', '', title));
+			const content = el('div', 'sm-cells sm-cells-' + key);
+			cells.forEach(([name, label]) => field(content, name, label));
+			box.append(heading, content);
+			panels.append(box);
+		}
+		panel('cpu', t('硬件信息', 'Hardware'), [['model', t('设备型号', 'Model')], ['arch', 'CPU'], ['target', t('目标平台', 'Target')], ['load', t('平均负载', 'Load average')]]);
+		panel('system', t('系统信息', 'System'), [['firmware', t('固件版本', 'Firmware')], ['kernel', t('内核版本', 'Kernel')], ['hostname', t('主机名', 'Hostname')], ['time', t('本地时间', 'Local time')]]);
+		panel('disk', t('存储信息', 'Storage'), [['ram', t('内存', 'Memory')], ['swap', 'Swap'], ['disk', t('根分区', 'Root filesystem')]]);
+		panel('net', t('网络信息', 'Network'), [['iface', t('上行接口', 'WAN device')], ['tx', t('累计上传', 'Sent')], ['rx', t('累计下载', 'Received')]]);
+		const plotsByKey = {
+			cpu: chart('cpu', t('CPU 与负载', 'CPU & load'), [['cpu','CPU','cpu'], ['load',t('负载 · 右轴','Load · right'),'links',true]], n => n + '%', 100),
+			ram: chart('ram', t('内存与 Swap', 'Memory & Swap'), [['ram','RAM','cpu'], ['total',t('内存总量','Total RAM'),'net'], ['swap','Swap','links'], ['swapTotal',t('Swap 总量','Total swap'),'ram']], size),
+			disk: chart('disk', t('磁盘', 'Disk'), [['disk',t('已用','Used'),'disk'], ['diskTotal',t('总量','Total'),'net']], size),
+			net: chart('net', t('实时网络', 'Bandwidth'), [['down',t('下载','Download'),'net'], ['up',t('上传','Upload'),'ram']], rate),
+			links: chart('links', t('网络连接', 'Connections'), [['tcp','TCP','cpu'], ['udp','UDP','disk']], n => Math.round(n)),
+			proc: chart('proc', t('进程', 'Processes'), [['proc',t('进程数','Processes'),'ram']], n => Math.round(n))
+		};
+		for (const plot of Object.values(plotsByKey)) plots.append(plot.card);
+		const toggle = el('button', 'btn small', t('查看 LuCI 原始数据', 'Show LuCI details'));
+		toggle.type = 'button';
+		toggle.setAttribute('aria-expanded', 'false');
+		toggle.onclick = () => {
+			const open = root.classList.toggle('sm-expanded');
+			toggle.setAttribute('aria-expanded', String(open));
+			toggle.textContent = open ? t('收起原始数据', 'Hide LuCI details') : t('查看 LuCI 原始数据', 'Show LuCI details');
+		};
+		root.append(stats, panels, plots, toggle);
+		const history = [];
+		let running = false;
+		async function refresh() {
+			if (running || document.hidden || !main.isConnected) return;
+			const system = main.querySelector('.smartisan-device-overview');
+			if (!system) return;
+			running = true;
+			try {
+				const [data, net, ct, list] = await Promise.all([info(), wan().catch(() => ({})), connections('conntrack').catch(() => []), processes().catch(() => [])]);
+				if (!data?.memory) return;
+				const time = Date.now(), last = history.at(-1);
+				const elapsed = last ? (time - last.time) / 1000 : 0;
+				const delta = key => elapsed > 0 && last.iface === net.iface && net[key] >= last[key] ? (net[key] - last[key]) / elapsed : null;
+				const mem = data.memory, swap = data.swap || {};
+				const cpuText = Array.from(system.rows).find(row => /CPU/i.test(row.cells[0].textContent))?.cells[1]?.textContent;
+				const cpu = parseFloat(cpuText?.match(/([\d.]+)\s*%/)?.[1]);
+				const disk = data.root || {};
+				let diskTotal = disk.total * 1024, used = disk.used * 1024;
+				if (!diskTotal) {
+					const entries = await mounts().catch(() => []);
+					const mount = entries.find(m => m.mount === '/') || entries.find(m => m.mount === '/overlay');
+					diskTotal = mount?.size; used = diskTotal - mount?.free;
+				}
+				const sample = { time, ...net, cpu, load: data.load?.[0] / 65535, ram: mem.total - (mem.available ?? mem.free), total: mem.total,
+					swap: swap.total - swap.free, swapTotal: swap.total, disk: used, diskTotal, down: delta('rx'), up: delta('tx'),
+					tcp: ct.at(-1)?.[2], udp: ct.at(-1)?.[1], proc: list.length || null };
+				history.push(sample);
+				while (history.length > 60 || time - history[0].time > 300000) history.shift();
+				const count = main.querySelector('.network-status-table ~ table .cbi-progressbar')?.title.split(' / ')[0];
+				const texts = {
+					traffic: size(net.rx + net.tx), speed: `↑ ${rate(sample.up)}  ↓ ${rate(sample.down)}`, uptime: uptime(data.uptime), count: count || value(sample.tcp + sample.udp + ct.at(-1)?.[3]),
+					model: device.model, arch: Array.from(system.rows).find(row => [_('Architecture'), '架构'].includes(row.cells[0].textContent.trim()))?.cells[1]?.textContent || device.system, target: device.release?.target, load: data.load?.map(n => (n / 65535).toFixed(2)).join(' · '),
+					firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname,
+					time: valid(data.localtime) ? new Date(data.localtime * 1000).toISOString().slice(0, 19).replace('T', ' ') : missing,
+					ram: size(mem.total), swap: size(swap.total), disk: size(diskTotal), iface: net.iface, tx: size(net.tx), rx: size(net.rx)
+				};
+				for (const [key, field] of Object.entries(fields)) field.textContent = texts[key] || missing;
+				plotsByKey.cpu.draw(history, `${percent(cpu)} · ${valid(sample.load) ? sample.load.toFixed(2) : missing}`);
+				plotsByKey.ram.draw(history, `${size(sample.ram)} / ${size(mem.total)}`);
+				plotsByKey.disk.draw(history, `${size(used)} / ${size(diskTotal)}`);
+				plotsByKey.net.draw(history, texts.speed);
+				plotsByKey.links.draw(history, `TCP ${value(sample.tcp)} · UDP ${value(sample.udp)}`);
+				plotsByKey.proc.draw(history, value(sample.proc));
+				if (!root.isConnected) main.querySelector('#view')?.before(root);
+			} catch (error) {
+				console.warn('Smartisan telemetry:', error);
+			} finally { running = false; }
+		}
+		poll.add(refresh, interval);
+		await refresh();
+	}
+});

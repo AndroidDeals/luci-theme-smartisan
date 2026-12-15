@@ -37,12 +37,13 @@ esac
 }
 
 mkdir -p /www/luci-static/smartisan \
-         /www/luci-static/resources \
+         /www/luci-static/resources/view/smartisan \
          /usr/share/ucode/luci/template/themes/smartisan
 
 cp "$DIR/htdocs/luci-static/smartisan/cascade.css" \
    "$DIR/htdocs/luci-static/smartisan/logo.svg" /www/luci-static/smartisan/
 cp "$DIR/htdocs/luci-static/resources/menu-smartisan.js" /www/luci-static/resources/
+cp "$DIR/htdocs/luci-static/resources/view/smartisan/monitor.js" /www/luci-static/resources/view/smartisan/
 cp "$DIR"/ucode/template/themes/smartisan/*.ut \
    /usr/share/ucode/luci/template/themes/smartisan/
 
@@ -50,6 +51,7 @@ cp "$DIR"/ucode/template/themes/smartisan/*.ut \
 chmod -R a+rX /www/luci-static/smartisan \
              /usr/share/ucode/luci/template/themes/smartisan
 chmod a+r /www/luci-static/resources/menu-smartisan.js
+chmod a+r /www/luci-static/resources/view/smartisan/monitor.js
 
 uci set luci.themes.Smartisan=/luci-static/smartisan
 if [ "$ACTIVATE" = "1" ]; then

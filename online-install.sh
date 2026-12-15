@@ -58,7 +58,7 @@ if [ "$manager" = apk ]; then
 fi
 if [ -d /www/luci-static/smartisan ]; then
  backup=$(mktemp -d /tmp/smartisan-backup.XXXXXX)
- for item in /www/luci-static/smartisan /www/luci-static/resources/menu-smartisan.js /usr/share/ucode/luci/template/themes/smartisan; do
+ for item in /www/luci-static/smartisan /www/luci-static/resources/menu-smartisan.js /www/luci-static/resources/view/smartisan/monitor.js /usr/share/ucode/luci/template/themes/smartisan; do
   if [ -e "$item" ]; then mkdir -p "$backup${item%/*}"; cp -a "$item" "$backup$item"; fi
  done
  uci -q get luci.main.mediaurlbase > "$backup/previous-theme" || true
