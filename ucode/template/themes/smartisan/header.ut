@@ -40,7 +40,7 @@
 			} catch (e) { /* private mode etc. — fall back to light */ }
 		})();
 	</script>
-	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.4.0">
+	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.4.1">
 	<link rel="icon" href="{{ media }}/logo.svg?v=2.0.2" sizes="any" type="image/svg+xml">
 	{% if (node?.css): %}
 	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
@@ -108,6 +108,9 @@
 			</button>
 		</header>
 		<main id="maincontent">
+			{% if (join('-', ctx.request_path ?? []) == 'admin-status-overview'): %}
+			<div id="smartisan-overview-loading" class="spinning" role="status" hidden>{{ chinese ? '正在加载概览…' : _('Loading view…') }}</div>
+			{% endif %}
 			<div id="tabmenu" style="display:none"></div>
 			{% if (ctx?.authsession && getuid() == 0 && getspnam('root')?.pwdp === ''): %}
 			<div class="alert-message warning">

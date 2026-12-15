@@ -9,6 +9,9 @@ const t = (cn, en) => zh ? cn : en;
 const missing = '—';
 const valid = Number.isFinite;
 const interval = Math.max(5, Number(L.env.pollinterval) || 5);
+const historyWindow = 300000;
+const maxSamples = 60;
+const sampleGap = interval * 2200;
 const info = rpc.declare({ object: 'system', method: 'info' });
 const board = rpc.declare({ object: 'system', method: 'board' });
 const processes = rpc.declare({ object: 'luci', method: 'getProcessList', expect: { result: [] } });
@@ -27,6 +30,17 @@ function uptime(seconds) {
 	if (!valid(seconds)) return missing;
 	const days = Math.floor(seconds / 86400);
 	return (days ? days + t(' 天 ', 'd ') : '') + Math.floor(seconds / 3600 % 24) + t(' 小时 ', 'h ') + Math.floor(seconds / 60 % 60) + t(' 分钟', 'm');
+}
+
+function restoreHistory(key, now) {
+	try {
+		const samples = JSON.parse(sessionStorage.getItem(key));
+		if (Array.isArray(samples))
+			return samples.filter(sample => valid(sample?.time) && sample.time >= now - historyWindow && sample.time <= now).slice(-maxSamples);
+	} catch (error) {
+		// The overview can still collect samples when browser storage is unavailable.
+	}
+	return [];
 }
 
 // All outside text goes through textContent, including host names and firmware strings.
@@ -56,6 +70,7 @@ function icon(key) {
 
 function chart(key, title, series, format, fixed) {
 	const card = el('section', 'sm-panel sm-plot');
+	const secondary = series.find(([, , , right]) => right);
 	const header = el('div', 'sm-heading');
 	const current = el('strong', 'sm-current');
 	header.append(icon(key), el('h3', '', title), current);
@@ -67,30 +82,39 @@ function chart(key, title, series, format, fixed) {
 		current.textContent = text;
 		const now = samples.at(-1).time;
 		const start = Math.min(now - interval * 2000, samples[0].time);
-		const x = time => 48 + 270 * (time - start) / (now - start);
+		const end = secondary ? 294 : 318;
+		const x = time => 48 + (end - 48) * (time - start) / (now - start);
 		const max = fixed || Math.max(4, Math.ceil(Math.max(0, ...series.flatMap(([name]) => samples.map(s => s[name]).filter(valid))) * 1.1 / 4) * 4);
+		const loadMax = secondary && Math.ceil(Math.max(1, ...samples.map(s => s[secondary[0]]).filter(valid)));
 		let svg = '<svg viewBox="0 0 330 144" aria-hidden="true">';
 		for (let i = 0; i <= 4; i++) {
 			const y = 12 + i * 26;
-			svg += `<path class="sm-gridline" d="M48 ${y}H318"/><text x="43" y="${y + 3}" text-anchor="end">${format(max * (4 - i) / 4)}</text>`;
+			const fraction = (4 - i) / 4;
+			const axis = secondary ? ` class="sm-axis sm-${series[0][2]}"` : '';
+			svg += `<path class="sm-gridline" d="M48 ${y}H${end}"/><text${axis} x="43" y="${y + 3}" text-anchor="end">${format(max * fraction)}</text>`;
+			if (secondary) svg += `<text class="sm-axis sm-${secondary[2]}" x="${end + 5}" y="${y + 3}">${loadMax * fraction}</text>`;
 		}
 		for (let i = 0; i <= 3; i++) {
 			const time = start + (now - start) * i / 3;
 			svg += `<text x="${x(time)}" y="137" text-anchor="${['start','middle','middle','end'][i]}">${new Date(time).toTimeString().slice(0, 8)}</text>`;
 		}
-		series.forEach(([name, label, color, secondary]) => {
-			const limit = secondary ? Math.max(1, ...samples.map(s => s[name]).filter(valid)) : max;
-			let line = '', previous = 0, point = '';
+		series.forEach(([name, label, color, right]) => {
+			const limit = right ? loadMax : max;
+			let line = '', previous = 0, point = '', isolated = '', segmentLength = 0;
 			for (const sample of samples) {
 				if (!valid(sample[name])) { previous = 0; continue; }
 				const px = x(sample.time), py = 116 - 104 * Math.min(1, sample[name] / limit);
-				line += (sample.time - previous > interval * 2200 ? 'M' : 'L') + px + ' ' + py;
+				if (sample.time - previous > sampleGap) {
+					if (segmentLength === 1) isolated += point;
+					segmentLength = 0;
+				}
+				line += (segmentLength ? 'L' : 'M') + px + ' ' + py;
+				segmentLength++;
 				point = `<circle cx="${px}" cy="${py}" r="2.5" fill="currentColor"/>`;
 				previous = sample.time;
 			}
 			const dash = name === 'total' || name.endsWith('Total') ? 'stroke-dasharray="5 3"' : '';
-			svg += `<g class="sm-${color}"><path d="${line}" ${dash} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>${point}</g>`;
-			if (secondary) svg += `<text class="sm-${color}" x="318" y="10" text-anchor="end">${limit.toFixed(2)}</text>`;
+			svg += `<g class="sm-${color}"><path d="${line}" ${dash} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>${isolated}${point}</g>`;
 		});
 		graph.innerHTML = svg + '</svg>';
 	}
@@ -104,9 +128,9 @@ async function wan() {
 }
 
 return baseclass.extend({
-	async mount(main) {
+	async mount(main, loading) {
 		const device = await board();
-		if (!device?.hostname || main.querySelector('.smartisan-monitor')) return;
+		if (!loading.isConnected || !device?.hostname || main.querySelector('.smartisan-monitor')) return;
 		const root = el('section', 'smartisan-monitor');
 		const stats = el('div', 'sm-stats'), panels = el('div', 'sm-panels'), plots = el('div', 'sm-plots');
 		const fields = {};
@@ -136,7 +160,7 @@ return baseclass.extend({
 		panel('disk', t('存储信息', 'Storage'), [['ram', t('内存', 'Memory')], ['swap', 'Swap'], ['disk', t('根分区', 'Root filesystem')]]);
 		panel('net', t('网络信息', 'Network'), [['iface', t('上行接口', 'WAN device')], ['tx', t('累计上传', 'Sent')], ['rx', t('累计下载', 'Received')]]);
 		const plotsByKey = {
-			cpu: chart('cpu', t('CPU 与负载', 'CPU & load'), [['cpu','CPU','cpu'], ['load',t('负载 · 右轴','Load · right'),'links',true]], n => n + '%', 100),
+			cpu: chart('cpu', t('CPU 与负载', 'CPU & load'), [['cpu',t('CPU 使用率','CPU usage'),'cpu'], ['load',t('1 分钟平均负载','1-minute load average'),'links',true]], n => n + '%', 100),
 			ram: chart('ram', t('内存与 Swap', 'Memory & Swap'), [['ram','RAM','cpu'], ['total',t('内存总量','Total RAM'),'net'], ['swap','Swap','links'], ['swapTotal',t('Swap 总量','Total swap'),'ram']], size),
 			disk: chart('disk', t('磁盘', 'Disk'), [['disk',t('已用','Used'),'disk'], ['diskTotal',t('总量','Total'),'net']], size),
 			net: chart('net', t('实时网络', 'Bandwidth'), [['down',t('下载','Download'),'net'], ['up',t('上传','Upload'),'ram']], rate),
@@ -153,21 +177,23 @@ return baseclass.extend({
 			toggle.textContent = open ? t('收起原始数据', 'Hide LuCI details') : t('查看 LuCI 原始数据', 'Show LuCI details');
 		};
 		root.append(stats, panels, plots, toggle);
-		const history = [];
+		const historyKey = 'smartisan.monitor.history.v1:' + device.hostname;
+		const history = restoreHistory(historyKey, Date.now());
 		let running = false;
 		async function refresh() {
-			if (running || document.hidden || !main.isConnected) return;
-			const system = main.querySelector('.smartisan-device-overview');
-			if (!system) return;
+			if (running || !main.isConnected || (root.isConnected && document.hidden)) return;
 			running = true;
 			try {
 				const [data, net, ct, list] = await Promise.all([info(), wan().catch(() => ({})), connections('conntrack').catch(() => []), processes().catch(() => [])]);
-				if (!data?.memory) return;
+				if (!data?.memory || (!root.isConnected && !loading.isConnected)) return;
 				const time = Date.now(), last = history.at(-1);
 				const elapsed = last ? (time - last.time) / 1000 : 0;
-				const delta = key => elapsed > 0 && last.iface === net.iface && net[key] >= last[key] ? (net[key] - last[key]) / elapsed : null;
+				const delta = key => elapsed > 0 && elapsed * 1000 <= sampleGap && last.iface === net.iface &&
+					valid(last[key]) && valid(net[key]) && net[key] >= last[key] ? (net[key] - last[key]) / elapsed : null;
 				const mem = data.memory, swap = data.swap || {};
-				const cpuText = Array.from(system.rows).find(row => /CPU/i.test(row.cells[0].textContent))?.cells[1]?.textContent;
+				const system = main.querySelector('.smartisan-device-overview');
+				const rows = Array.from(system?.rows || []);
+				const cpuText = rows.find(row => /CPU/i.test(row.cells[0]?.textContent))?.cells[1]?.textContent;
 				const cpu = parseFloat(cpuText?.match(/([\d.]+)\s*%/)?.[1]);
 				const disk = data.root || {};
 				let diskTotal = disk.total * 1024, used = disk.used * 1024;
@@ -180,11 +206,12 @@ return baseclass.extend({
 					swap: swap.total - swap.free, swapTotal: swap.total, disk: used, diskTotal, down: delta('rx'), up: delta('tx'),
 					tcp: ct.at(-1)?.[2], udp: ct.at(-1)?.[1], proc: list.length || null };
 				history.push(sample);
-				while (history.length > 60 || time - history[0].time > 300000) history.shift();
+				while (history.length > maxSamples || time - history[0].time > historyWindow) history.shift();
+				try { sessionStorage.setItem(historyKey, JSON.stringify(history)); } catch (error) { /* optional storage */ }
 				const count = main.querySelector('.network-status-table ~ table .cbi-progressbar')?.title.split(' / ')[0];
 				const texts = {
 					traffic: size(net.rx + net.tx), speed: `↑ ${rate(sample.up)}  ↓ ${rate(sample.down)}`, uptime: uptime(data.uptime), count: count || value(sample.tcp + sample.udp + ct.at(-1)?.[3]),
-					model: device.model, arch: Array.from(system.rows).find(row => [_('Architecture'), '架构'].includes(row.cells[0].textContent.trim()))?.cells[1]?.textContent || device.system, target: device.release?.target, load: data.load?.map(n => (n / 65535).toFixed(2)).join(' · '),
+					model: device.model, arch: rows.find(row => [_('Architecture'), '架构'].includes(row.cells[0]?.textContent.trim()))?.cells[1]?.textContent || device.system, target: device.release?.target, load: data.load?.map(n => (n / 65535).toFixed(2)).join(' · '),
 					firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname,
 					time: valid(data.localtime) ? new Date(data.localtime * 1000).toISOString().slice(0, 19).replace('T', ' ') : missing,
 					ram: size(mem.total), swap: size(swap.total), disk: size(diskTotal), iface: net.iface, tx: size(net.tx), rx: size(net.rx)
@@ -196,12 +223,12 @@ return baseclass.extend({
 				plotsByKey.net.draw(history, texts.speed);
 				plotsByKey.links.draw(history, `TCP ${value(sample.tcp)} · UDP ${value(sample.udp)}`);
 				plotsByKey.proc.draw(history, value(sample.proc));
-				if (!root.isConnected) main.querySelector('#view')?.before(root);
+				if (loading.isConnected) loading.replaceWith(root);
 			} catch (error) {
 				console.warn('Smartisan telemetry:', error);
 			} finally { running = false; }
 		}
-		poll.add(refresh, interval);
 		await refresh();
+		if (root.isConnected) poll.add(refresh, interval);
 	}
 });

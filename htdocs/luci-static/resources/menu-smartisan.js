@@ -99,9 +99,11 @@ return baseclass.extend({
 			if (records.some(function(record) { return !record.target.closest?.('.smartisan-monitor'); }))
 				update();
 		}).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
-		if (L.require)
-			L.require('view.smartisan.monitor').then(function(monitor) { monitor.mount(main); })
-				.catch(function(error) { console.warn('Smartisan overview:', error); });
+		var loading = main.querySelector('#smartisan-overview-loading:not([hidden])');
+		if (loading)
+			L.require('view.smartisan.monitor').then(function(monitor) { return monitor.mount(main, loading); })
+				.catch(function(error) { console.warn('Smartisan overview:', error); })
+				.finally(function() { loading.remove(); });
 	},
 
 	/* ---------------------------------------------------------- appearance */

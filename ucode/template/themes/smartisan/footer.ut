@@ -14,7 +14,19 @@
 		</footer>
 	</div>
 </div>
-<script>L.require('menu-smartisan')</script>
+<script>
+	(function() {
+		var view = document.querySelector('[data-page="admin-status-overview"] #maincontent > #view');
+		var loading = view && document.getElementById('smartisan-overview-loading');
+		if (loading) {
+			view.before(loading);
+			loading.hidden = false;
+			// Fall back to LuCI even if a module or its first RPC never finishes.
+			window.setTimeout(function() { loading.remove(); }, 8000);
+		}
+		L.require('menu-smartisan');
+	})();
+</script>
 {% endif %}
 </body>
 </html>

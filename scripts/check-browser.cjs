@@ -4,16 +4,18 @@ const { chromium } = require('playwright');
 
 const css = fs.readFileSync('htdocs/luci-static/smartisan/cascade.css', 'utf8');
 const menu = fs.readFileSync('htdocs/luci-static/resources/menu-smartisan.js', 'utf8');
+const monitor = fs.readFileSync('htdocs/luci-static/resources/view/smartisan/monitor.js', 'utf8');
+const footer = fs.readFileSync('ucode/template/themes/smartisan/footer.ut', 'utf8').split('<script>')[1].split('</script>')[0];
 const header = fs.readFileSync('ucode/template/themes/smartisan/header.ut', 'utf8')
     .split('<div class="smartisan-shell">')[1].split('<main id="maincontent">')[0];
-const card = (id, content) => `<div id="${id}" class="cbi-section"><h3>${id}</h3><div>${content}</div></div>`;
+const card = (id, content) => `<div id="${id}" class="cbi-section"><h3>${id[0].toUpperCase() + id.slice(1)}</h3><div>${content}</div></div>`;
 const progressRow = '<tr class="tr"><td class="td">Status</td><td class="td"><div class="cbi-progressbar" title="32 MiB / 64 MiB (50%)"><div style="width:50%"></div></div></td></tr>';
 const progress = `<table class="table">${progressRow}</table>`;
 const device = ['Hostname', 'Model', 'Firmware Version', 'Uptime', 'Load Average'].map(label =>
     `<tr class="tr"><td class="td">${label}</td><td class="td">Device data</td></tr>`).join('');
 const fixture = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <style>${css}</style><body data-page="admin-status-overview"><div class="smartisan-shell">${header}
-<main id="maincontent"><div id="view">
+<main id="maincontent"><div id="smartisan-overview-loading" class="spinning" role="status" hidden>正在加载概览…</div><div id="view">
 ${card('system', `<table class="table">${device}</table>`)}
 ${card('unsupported', progress).replace('class="cbi-section"', 'class="cbi-section" style="display:none"')}
 ${card('memory', `<table class="table">${progressRow.repeat(2)}</table>`)}${card('storage', progress)}${card('network', 'Network information')}
@@ -41,15 +43,36 @@ const ui = { menu: { getChildren: node => node.children || [] } };
 const navigation = new Function('baseclass', 'ui', 'L', 'E', '_', ${JSON.stringify(menu)})({ extend: value => value }, ui, L, E, _);
 navigation.initSidebar();
 navigation.initFilter();
-navigation.initOverview();
 navigation.renderSidebar(mode);
+`;
+const overviewBoot = `
+const args = new URLSearchParams(location.search);
+const firstSample = new Promise(resolve => { window.releaseSample = resolve; });
+const rpc = { declare: ({ method }) => async () => {
+    if (method === 'board') return { hostname: 'router' };
+    if (method === 'info') {
+        await firstSample;
+        return args.has('fail') ? {} : { load: [32768, 65535, 0], memory: { total: 1024, free: 512 }, root: { total: 64, used: 32 } };
+    }
+    return [];
+} };
+const network = { getWANNetworks: async () => [], getWAN6Networks: async () => [] };
+const poll = { add: refresh => { window.refreshMonitor = refresh; } };
+L.require = async name => {
+    if (name === 'menu-smartisan') return navigation.initOverview();
+    return new Function('baseclass', 'rpc', 'network', 'poll', 'L', '_', ${JSON.stringify(monitor)})({ extend: value => value }, rpc, network, poll, L, _);
+};
+${footer}
 `;
 
 (async () => {
     const browser = await chromium.launch(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {});
     try {
         const page = await browser.newPage({ viewport: { width: 1440, height: 850 }, reducedMotion: 'no-preference' });
-        await page.route('http://smartisan.test/**', route => route.fulfill({ contentType: 'text/html', body: `${fixture}<script>${boot}</script>` }));
+        await page.route('http://smartisan.test/**', route => {
+            const start = new URL(route.request().url()).searchParams.has('monitor') ? overviewBoot : 'navigation.initOverview();';
+            return route.fulfill({ contentType: 'text/html', body: `${fixture}<script>${boot}${start}</script>` });
+        });
         await page.goto('http://smartisan.test/admin/status/p0');
         const box = selector => page.locator(selector).boundingBox();
         const summary = page.locator('.smartisan-device-summary');
@@ -111,7 +134,53 @@ navigation.renderSidebar(mode);
         await page.keyboard.press('Escape');
         assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
         assert.equal(await page.locator('.smartisan-inset').evaluate(el => el.inert), false);
-        console.log('PASS: overview, editors, loading button, sidebar state and mobile focus');
+
+        await page.goto('http://smartisan.test/admin/status/p0?monitor');
+        const loading = page.locator('#smartisan-overview-loading');
+        const dashboard = page.locator('.smartisan-monitor');
+        await loading.waitFor({ state: 'visible' });
+        assert.equal(await box('#system'), null);
+        assert.equal(await dashboard.count(), 0);
+        await page.evaluate(() => window.releaseSample());
+        await dashboard.waitFor({ state: 'visible' });
+        assert.equal(await box('#system'), null);
+        assert.ok(await box('#network'));
+        const loadPath = dashboard.locator('.sm-graph g.sm-links path').first();
+        const firstPoint = await loadPath.getAttribute('d');
+        assert.match(firstPoint, /^M[^L]+$/);
+        assert.equal(await dashboard.locator('.sm-graph text.sm-axis.sm-links').count(), 5);
+
+        await page.reload();
+        await page.evaluate(() => window.releaseSample());
+        await dashboard.waitFor({ state: 'visible' });
+        assert.match(await loadPath.getAttribute('d'), /^M[^L]+L/);
+        assert.ok(await dashboard.getByText('1-minute load average', { exact: true }).isVisible());
+        await dashboard.getByRole('button', { name: 'Show LuCI details' }).click();
+        assert.ok(await box('#memory'));
+        await dashboard.getByRole('button', { name: 'Hide LuCI details' }).click();
+        assert.equal(await box('#memory'), null);
+
+        await page.evaluate(() => {
+            const key = 'smartisan.monitor.history.v1:router';
+            const samples = JSON.parse(sessionStorage.getItem(key));
+            const now = Date.now();
+            sessionStorage.setItem(key, JSON.stringify([
+                { ...samples[0], time: now - 301000 },
+                { ...samples[1], time: now - 60000 }
+            ]));
+        });
+        await page.reload();
+        await page.evaluate(() => window.releaseSample());
+        await dashboard.waitFor({ state: 'visible' });
+        assert.match(await loadPath.getAttribute('d'), /^M[^ML]+M[^ML]+$/);
+        assert.equal(await dashboard.locator('.sm-graph g.sm-links circle').count(), 2);
+
+        await page.goto('http://smartisan.test/admin/status/p0?monitor&fail');
+        await loading.waitFor({ state: 'visible' });
+        await page.evaluate(() => window.releaseSample());
+        await page.locator('#system').waitFor({ state: 'visible' });
+        assert.equal(await dashboard.count(), 0);
+        console.log('PASS: overview loading, history and fallback, editors, loading button, sidebar state and mobile focus');
     } finally {
         await browser.close();
     }
