@@ -70,17 +70,12 @@ function icon(key) {
 	return span;
 }
 
-function chart(key, title, series, format, fixed) {
-	const card = el('section', 'sm-panel sm-plot');
+function chart(card, series, format, fixed) {
 	const secondary = series.find(([, , , right]) => right);
-	const header = el('div', 'sm-heading');
-	const current = el('strong', 'sm-current', missing);
-	header.append(icon(key), el('h3', '', title), current);
-	const graph = el('div', 'sm-graph');
-	graph.innerHTML = '<svg viewBox="0 0 330 144" aria-hidden="true"></svg>';
-	const legend = el('div', 'sm-legend');
+	const current = card.querySelector('.sm-current');
+	const graph = card.querySelector('.sm-graph');
+	const legend = card.querySelector('.sm-legend');
 	series.forEach(([name, label, color]) => legend.append(el('span', 'sm-' + color, label)));
-	card.append(header, graph, legend);
 	function draw(samples, text, now, gap) {
 		current.replaceChildren(...(Array.isArray(text) ? text.map(part => el('span', '', part)) : [text]));
 		const start = Math.min(now - interval * 2000, samples[0].time);
@@ -122,7 +117,7 @@ function chart(key, title, series, format, fixed) {
 		});
 		graph.innerHTML = svg + '</svg>';
 	}
-	return { card, draw };
+	return { draw };
 }
 
 async function wan() {
@@ -132,45 +127,24 @@ async function wan() {
 }
 
 return baseclass.extend({
-	mount(main, loading) {
-		if (!loading.isConnected || main.querySelector('.smartisan-monitor')) return;
-		const root = el('section', 'smartisan-monitor');
-		const stats = el('div', 'sm-stats'), panels = el('div', 'sm-panels'), plots = el('div', 'sm-plots');
-		const fields = {};
-		function field(parent, key, label, glyph) {
-			const block = el('div', glyph ? 'sm-panel sm-stat' : 'sm-cell');
-			const caption = el('span', 'sm-caption', label);
-			if (glyph) caption.append(icon(glyph));
-			fields[key] = el('strong', '', missing);
-			block.append(caption, fields[key]);
-			parent.append(block);
+	mount(main, root) {
+		if (!root.isConnected) return;
+		const fields = {}, plots = {};
+		for (const field of root.querySelectorAll('[data-field]')) fields[field.dataset.field] = field;
+		for (const plot of root.querySelectorAll('[data-plot]')) plots[plot.dataset.plot] = plot;
+		for (const node of root.querySelectorAll('[data-icon]')) {
+			const glyph = icon(node.dataset.icon);
+			if (node.classList.contains('sm-heading')) node.prepend(glyph);
+			else node.append(glyph);
 		}
-		field(stats, 'traffic', t('累计流量', 'WAN traffic'), 'net');
-		field(stats, 'speed', t('实时速率', 'WAN speed'), 'speed');
-		field(stats, 'uptime', t('运行时间', 'Uptime'), 'clock');
-		field(stats, 'count', t('活动连接', 'Connections'), 'links');
-		function panel(key, title, cells) {
-			const box = el('section', 'sm-panel');
-			const heading = el('div', 'sm-heading');
-			heading.append(icon(key), el('h3', '', title));
-			const content = el('div', 'sm-cells sm-cells-' + key);
-			cells.forEach(([name, label]) => field(content, name, label));
-			box.append(heading, content);
-			panels.append(box);
-		}
-		panel('cpu', t('硬件信息', 'Hardware'), [['model', t('设备型号', 'Model')], ['arch', 'CPU'], ['target', t('目标平台', 'Target')], ['load', t('平均负载', 'Load average')]]);
-		panel('system', t('系统信息', 'System'), [['firmware', t('固件版本', 'Firmware')], ['kernel', t('内核版本', 'Kernel')], ['hostname', t('主机名', 'Hostname')], ['time', t('本地时间', 'Local time')]]);
-		panel('disk', t('存储信息', 'Storage'), [['ram', t('内存', 'Memory')], ['swap', 'Swap'], ['disk', t('根分区', 'Root filesystem')]]);
-		panel('net', t('网络信息', 'Network'), [['iface', t('上行接口', 'WAN device')], ['tx', t('累计上传', 'Sent')], ['rx', t('累计下载', 'Received')]]);
 		const plotsByKey = {
-			cpu: chart('cpu', t('CPU 与负载', 'CPU & load'), [['cpu',t('CPU 使用率','CPU usage'),'cpu'], ['load',t('1 分钟平均负载','1-minute load average'),'links',true]], n => n + '%', 100),
-			ram: chart('ram', t('内存与 Swap', 'Memory & Swap'), [['ram','RAM','cpu'], ['total',t('内存总量','Total RAM'),'net'], ['swap','Swap','links'], ['swapTotal',t('Swap 总量','Total swap'),'ram']], size),
-			disk: chart('disk', t('磁盘', 'Disk'), [['disk',t('已用','Used'),'disk'], ['diskTotal',t('总量','Total'),'net']], size),
-			net: chart('net', t('实时网络', 'Bandwidth'), [['down',t('下载','Download'),'net'], ['up',t('上传','Upload'),'ram']], rate),
-			links: chart('links', t('网络连接', 'Connections'), [['tcp','TCP','cpu'], ['udp','UDP','disk']], n => Math.round(n)),
-			proc: chart('proc', t('进程', 'Processes'), [['proc',t('进程数','Processes'),'ram']], n => Math.round(n))
+			cpu: chart(plots.cpu, [['cpu',t('CPU 使用率','CPU usage'),'cpu'], ['load',t('1 分钟平均负载','1-minute load average'),'links',true]], n => n + '%', 100),
+			ram: chart(plots.ram, [['ram','RAM','cpu'], ['total',t('内存总量','Total RAM'),'net'], ['swap','Swap','links'], ['swapTotal',t('Swap 总量','Total swap'),'ram']], size),
+			disk: chart(plots.disk, [['disk',t('已用','Used'),'disk'], ['diskTotal',t('总量','Total'),'net']], size),
+			net: chart(plots.net, [['down',t('下载','Download'),'net'], ['up',t('上传','Upload'),'ram']], rate),
+			links: chart(plots.links, [['tcp','TCP','cpu'], ['udp','UDP','disk']], n => Math.round(n)),
+			proc: chart(plots.proc, [['proc',t('进程数','Processes'),'ram']], n => Math.round(n))
 		};
-		for (const plot of Object.values(plotsByKey)) plots.append(plot.card);
 		const toggle = el('button', 'btn small', t('查看 LuCI 原始数据', 'Show LuCI details'));
 		toggle.type = 'button';
 		toggle.setAttribute('aria-expanded', 'false');
@@ -179,8 +153,7 @@ return baseclass.extend({
 			toggle.setAttribute('aria-expanded', String(open));
 			toggle.textContent = open ? t('收起原始数据', 'Hide LuCI details') : t('查看 LuCI 原始数据', 'Show LuCI details');
 		};
-		root.append(stats, panels, plots, toggle);
-		loading.replaceWith(root);
+		root.append(toggle);
 		let historyKey, history = [];
 		let boardPending = false;
 		function show(values) {
@@ -194,8 +167,9 @@ return baseclass.extend({
 				if (!device?.hostname || !root.isConnected) return;
 				const architecture = Array.from(main.querySelector('.smartisan-device-overview')?.rows || [])
 					.find(row => [_('Architecture'), '架构'].includes(row.cells[0]?.textContent.trim()));
-				show({ model: device.model, arch: architecture?.cells[1]?.textContent || device.system,
-					target: device.release?.target, firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname });
+				const values = { model: device.model, arch: architecture?.cells[1]?.textContent || device.system,
+					target: device.release?.target, firmware: device.release?.description, kernel: device.kernel, hostname: device.hostname };
+				for (const [key, text] of Object.entries(values)) if (text) fields[key].textContent = text;
 				historyKey = 'smartisan.monitor.history.v1:' + device.hostname;
 				const restored = restoreHistory(historyKey, Date.now());
 				history = restored.filter(sample => sample.time < (history[0]?.time ?? Infinity)).concat(history).slice(-maxSamples);

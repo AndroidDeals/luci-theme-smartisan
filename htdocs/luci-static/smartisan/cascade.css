@@ -943,8 +943,7 @@ html.dark :is(.ifacebox-head, .zonebadge)[style*="--zone-color-rgb"] {
 
 /* Overview cards use the available content width, including when the sidebar is open. */
 [data-page="admin-status-overview"] #maincontent { container-type: inline-size; }
-#smartisan-overview-loading:not([hidden]) { display: flex; justify-content: center; padding: 4rem 0; }
-#smartisan-overview-loading:not([hidden]) ~ #view { display: none; }
+.smartisan-monitor.sm-pending ~ #view { display: none; }
 .smartisan-monitor {
 	--sm-label: color-mix(in srgb, var(--foreground) 75%, var(--card));
 	--sm-highlight: rgb(255 255 255 / .65);

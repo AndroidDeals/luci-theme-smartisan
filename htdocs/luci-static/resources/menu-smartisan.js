@@ -99,11 +99,12 @@ return baseclass.extend({
 			if (records.some(function(record) { return !record.target.closest?.('.smartisan-monitor'); }))
 				update();
 		}).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
-		var loading = main.querySelector('#smartisan-overview-loading:not([hidden])');
-		if (loading)
-			L.require('view.smartisan.monitor').then(function(monitor) { return monitor.mount(main, loading); })
-				.catch(function(error) { console.warn('Smartisan overview:', error); })
-				.finally(function() { loading.remove(); });
+		var root = main.querySelector('.smartisan-monitor.sm-pending');
+		if (root) {
+			root.classList.remove('sm-pending');
+			L.require('view.smartisan.monitor').then(function(monitor) { return monitor.mount(main, root); })
+				.catch(function(error) { root.remove(); console.warn('Smartisan overview:', error); });
+		}
 	},
 
 	/* ---------------------------------------------------------- appearance */

@@ -9,6 +9,7 @@
 	const hostname = striptags(boardinfo.hostname ?? 'ImmortalWrt');
 	const lang = dispatcher.lang ?? '';
 	const chinese = substr(lang, 0, 2) == 'zh';
+	const overview = !blank_page && join('-', ctx.request_path ?? []) == 'admin-status-overview';
 	const traditional = match(lang, /-(tw|hk|hant)/i);
 	const day_label = chinese ? (traditional ? '日間' : '日间') : _('Day');
 	const system_label = chinese ? (traditional ? '系統' : '系统') : _('System');
@@ -40,7 +41,7 @@
 			} catch (e) { /* private mode etc. — fall back to light */ }
 		})();
 	</script>
-	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.5.2">
+	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.5.3">
 	<link rel="icon" href="{{ media }}/logo.svg?v=2.0.2" sizes="any" type="image/svg+xml">
 	{% if (node?.css): %}
 	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
@@ -48,8 +49,10 @@
 	{% if (css): %}
 	<style>{{ css }}</style>
 	{% endif %}
+	{% if (!overview): %}
 	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 	<script src="{{ resource }}/cbi.js"></script>
+	{% endif %}
 </head>
 <body class="lang_{{ dispatcher.lang }}" data-page="{{ entityencode(join('-', ctx.request_path ?? []), true) }}">
 {% if (!blank_page): %}
@@ -108,9 +111,6 @@
 			</button>
 		</header>
 		<main id="maincontent">
-			{% if (join('-', ctx.request_path ?? []) == 'admin-status-overview'): %}
-			<div id="smartisan-overview-loading" class="spinning" role="status" hidden>{{ chinese ? '正在加载概览…' : _('Loading view…') }}</div>
-			{% endif %}
 			<div id="tabmenu" style="display:none"></div>
 			{% if (ctx?.authsession && getuid() == 0 && getspnam('root')?.pwdp === ''): %}
 			<div class="alert-message warning">
@@ -138,4 +138,9 @@
 					<p>{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</p>
 				</div>
 			</noscript>
+			{% if (overview): %}
+			{% include('themes/smartisan/overview', { board: boardinfo, zh: chinese }) %}
+			<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+			<script src="{{ resource }}/cbi.js"></script>
+			{% endif %}
 {% endif %}

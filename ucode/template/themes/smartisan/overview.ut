@@ -1,0 +1,54 @@
+{# Render the dashboard before LuCI loads. Only use the header's existing board snapshot. #}
+{%
+	const stats = [
+		['traffic', '累计流量', 'WAN traffic', 'net'], ['speed', '实时速率', 'WAN speed', 'speed'],
+		['uptime', '运行时间', 'Uptime', 'clock'], ['count', '活动连接', 'Connections', 'links']
+	];
+	const panels = [
+		['cpu', '硬件信息', 'Hardware', [
+			['model', '设备型号', 'Model', board.model], ['arch', 'CPU', 'CPU', board.system],
+			['target', '目标平台', 'Target', board.release?.target], ['load', '平均负载', 'Load average']]],
+		['system', '系统信息', 'System', [
+			['firmware', '固件版本', 'Firmware', board.release?.description], ['kernel', '内核版本', 'Kernel', board.kernel],
+			['hostname', '主机名', 'Hostname', board.hostname], ['time', '本地时间', 'Local time']]],
+		['disk', '存储信息', 'Storage', [
+			['ram', '内存', 'Memory'], ['swap', 'Swap', 'Swap'], ['disk', '根分区', 'Root filesystem']]],
+		['net', '网络信息', 'Network', [
+			['iface', '上行接口', 'WAN device'], ['tx', '累计上传', 'Sent'], ['rx', '累计下载', 'Received']]]
+	];
+	const charts = [
+		['cpu', 'CPU 与负载', 'CPU & load'], ['ram', '内存与 Swap', 'Memory & Swap'], ['disk', '磁盘', 'Disk'],
+		['net', '实时网络', 'Bandwidth'], ['links', '网络连接', 'Connections'], ['proc', '进程', 'Processes']
+	];
+%}
+<section class="smartisan-monitor sm-pending">
+	<div class="sm-stats">
+	{% for (let item in stats): %}
+		<div class="sm-panel sm-stat">
+			<span class="sm-caption" data-icon="{{ item[3] }}">{{ item[zh ? 1 : 2] }}</span>
+			<strong data-field="{{ item[0] }}">—</strong>
+		</div>
+	{% endfor %}
+	</div>
+	<div class="sm-panels">
+	{% for (let panel in panels): %}
+		<section class="sm-panel">
+			<div class="sm-heading" data-icon="{{ panel[0] }}"><h3>{{ panel[zh ? 1 : 2] }}</h3></div>
+			<div class="sm-cells sm-cells-{{ panel[0] }}">
+			{% for (let cell in panel[3]): %}
+				<div class="sm-cell"><span class="sm-caption">{{ cell[zh ? 1 : 2] }}</span><strong data-field="{{ cell[0] }}">{{ entityencode(cell[3] ?? '—') }}</strong></div>
+			{% endfor %}
+			</div>
+		</section>
+	{% endfor %}
+	</div>
+	<div class="sm-plots">
+	{% for (let plot in charts): %}
+		<section class="sm-panel sm-plot" data-plot="{{ plot[0] }}">
+			<div class="sm-heading" data-icon="{{ plot[0] }}"><h3>{{ entityencode(plot[zh ? 1 : 2]) }}</h3><strong class="sm-current">—</strong></div>
+			<div class="sm-graph"><svg viewBox="0 0 330 144" aria-hidden="true"></svg></div>
+			<div class="sm-legend"></div>
+		</section>
+	{% endfor %}
+	</div>
+</section>

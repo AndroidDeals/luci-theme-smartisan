@@ -56,8 +56,9 @@ for firmware in 24.10.8 25.12.6; do
     cp "$work/old/"*.$extension "$work/old.$extension"
     cp "$work/new/"*.$extension "$work/new.$extension"
     cp "$work/new/androiddeals-smartisan.pem" "$work/"
-    tar -cf "$work/test.tar" -C "$work" "old.$extension" "new.$extension" androiddeals-smartisan.pem
+    COPYFILE_DISABLE=1 tar -cf "$work/test.tar" -C "$work" "old.$extension" "new.$extension" androiddeals-smartisan.pem -C "$work/source/scripts" render-overview.uc
     docker run --rm -i --platform "$platform" --network none "$image" sh -ec '
+        exec 3>&1 1>&2
         mkdir -p /tmp/packages /var/lock
         cd /tmp/packages
         tar -xf -
@@ -83,6 +84,8 @@ for firmware in 24.10.8 25.12.6; do
         test -f /www/luci-static/smartisan/cascade.css
         test -f /www/luci-static/resources/view/smartisan/monitor.js
         test -f /usr/share/ucode/luci/template/themes/smartisan/header.ut
+        ucode render-overview.uc > overview.html
+        test "$(grep -c data-plot overview.html)" = 6
         test -x /etc/init.d/smartisan-monitor
         test -f /etc/rc.d/S95smartisan-monitor
         test -f /usr/share/rpcd/acl.d/luci-theme-smartisan.json
@@ -90,6 +93,12 @@ for firmware in 24.10.8 25.12.6; do
         printf "[{\"time\":%s},{\"time\":%s}]\n" "$(((now - 310) * 1000))" "$(((now - 60) * 1000))" > /var/run/smartisan-monitor/history.json
         ubusd </dev/null >/dev/null 2>&1 &
         ubus_pid=$!
+        for attempt in 1 2 3 4 5; do
+            [ -S /var/run/ubus/ubus.sock ] && break
+            kill -0 "$ubus_pid"
+            sleep 1
+        done
+        test -S /var/run/ubus/ubus.sock
         rpcd </dev/null >/dev/null 2>&1 &
         rpc_pid=$!
         ucode /usr/libexec/smartisan-monitor.uc </dev/null &
@@ -127,6 +136,8 @@ for firmware in 24.10.8 25.12.6; do
         test ! -e /usr/libexec/smartisan-monitor.uc
         test ! -e /usr/share/rpcd/ucode/smartisan
         test ! -e /var/run/smartisan-monitor/history.json
-    ' sh "$manager" "$version" "$((release + 1))" < "$work/test.tar"
+        cat overview.html >&3
+    ' sh "$manager" "$version" "$((release + 1))" < "$work/test.tar" > "$work/overview.html"
+    if [ -n "${SMARTISAN_OVERVIEW:-}" ]; then cp "$work/overview.html" "$SMARTISAN_OVERVIEW"; fi
     docker image rm "$image" >/dev/null
 done
