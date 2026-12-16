@@ -1,9 +1,9 @@
 **Smartisan for LuCI · OpenWrt / iStoreOS / ImmortalWrt**（ucode，依赖 `luci-base`）
 
-### 2.5.3 更新内容
+### 2.5.4 更新内容
 
-- 概览首屏 HTML 直接包含 14 张 Smartisan 卡片和已有的设备信息，不必等 LuCI 菜单、仪表盘脚本或首次采样。
-- 移除等待 8 秒就切回原生概览的行为。实时数据和历史曲线在原卡片中补齐，保留「查看 LuCI 原始数据」入口。
+- 修复从路由器首页登录时可能先看到 LuCI 原生系统信息的问题。主题按 LuCI 实际打开的页面判断是否显示仪表盘。
+- 从 `/cgi-bin/luci/`、`/admin`、`/admin/status` 进入概览时，与直接打开概览一样，首屏 HTML 包含 14 张卡片。自定义首页仍按原设置显示。
 
 基于 [MaoFan](https://github.com/huladabang/luci-theme-maofan) 修改。已导入 v2.1.2 公钥的用户可直接上传新版 APK。
 

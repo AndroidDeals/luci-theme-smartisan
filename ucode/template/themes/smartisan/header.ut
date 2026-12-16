@@ -9,7 +9,9 @@
 	const hostname = striptags(boardinfo.hostname ?? 'ImmortalWrt');
 	const lang = dispatcher.lang ?? '';
 	const chinese = substr(lang, 0, 2) == 'zh';
-	const overview = !blank_page && join('-', ctx.request_path ?? []) == 'admin-status-overview';
+	// Login redirects keep the requested URL; firstchild resolves the actual page in ctx.path.
+	const requested = join('-', ctx.request_path ?? []);
+	const overview = !blank_page && join('-', ctx.path ?? ctx.request_path ?? []) == 'admin-status-overview';
 	const traditional = match(lang, /-(tw|hk|hant)/i);
 	const day_label = chinese ? (traditional ? '日間' : '日间') : _('Day');
 	const system_label = chinese ? (traditional ? '系統' : '系统') : _('System');
@@ -41,7 +43,7 @@
 			} catch (e) { /* private mode etc. — fall back to light */ }
 		})();
 	</script>
-	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.5.3">
+	<link rel="stylesheet" href="{{ media }}/cascade.css?v=2.5.4">
 	<link rel="icon" href="{{ media }}/logo.svg?v=2.0.2" sizes="any" type="image/svg+xml">
 	{% if (node?.css): %}
 	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
@@ -54,7 +56,7 @@
 	<script src="{{ resource }}/cbi.js"></script>
 	{% endif %}
 </head>
-<body class="lang_{{ dispatcher.lang }}" data-page="{{ entityencode(join('-', ctx.request_path ?? []), true) }}">
+<body class="lang_{{ dispatcher.lang }}" data-page="{{ overview ? 'admin-status-overview' : entityencode(requested, true) }}">
 {% if (!blank_page): %}
 <div class="smartisan-shell">
 	<aside class="smartisan-sidebar" id="smartisan-sidebar" aria-label="{{ _('Main navigation') }}">

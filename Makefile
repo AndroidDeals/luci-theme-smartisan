@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=2.5.3
+PKG_VERSION:=2.5.4
 PKG_RELEASE:=1
 LUCI_TITLE:=Smartisan OS style theme
 LUCI_DEPENDS:=+luci-base
