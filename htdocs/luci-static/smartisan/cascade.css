@@ -570,7 +570,8 @@ html.dark .table .th, html.dark table th { background: #242426; color: #aeaeb2; 
 html.dark .table .td, html.dark table td { border-bottom-color: rgb(255 255 255 / 0.07); }
 html.dark .table .tr:hover .td, html.dark table tbody tr:hover td { background: rgb(255 255 255 / 0.04); }
 
-.table .td.cbi-section-actions > div { display: flex; justify-content: flex-end; gap: var(--space-tight); flex-wrap: wrap; }
+/* A direct div.btn is an action itself, not a group of actions. */
+.table .td.cbi-section-actions > div:where(:not(.btn, .cbi-button)) { display: flex; justify-content: flex-end; gap: var(--space-tight); flex-wrap: wrap; }
 .table .td.cbi-section-actions .cbi-button { margin: 0; }
 .table .td.cbi-section-actions { padding-block: var(--space-inset); }
 /* LuCI measures the entire action cell, including spare space, on resize. */
@@ -1416,7 +1417,7 @@ html.dark [data-page^="admin-status-realtime"] #view svg line { stroke: #62636a;
 			color: var(--muted-foreground); margin-bottom: var(--space-1);
 		}
 		& tr > td > div { max-width: 100%; min-width: 0; }
-		& .td.cbi-section-actions > div { justify-content: flex-start; gap: var(--space-2); }
+		& .td.cbi-section-actions > div:where(:not(.btn, .cbi-button)) { justify-content: flex-start; gap: var(--space-2); }
 		& .td.cbi-section-actions :is(.btn, .cbi-button) { height: var(--control-row); margin: 0; }
 		& tr:has(> td[data-name="_ifacebox"]) .cbi-section-actions .cbi-button { flex: 1 0 auto; }
 	}

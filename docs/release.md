@@ -1,7 +1,8 @@
 **Smartisan for LuCI · OpenWrt / iStoreOS / ImmortalWrt**（ucode，依赖 `luci-base`）
 
-### 2.5.4 更新内容
+### 2.5.4 更新内容（修订版 2）
 
+- 修复软件包列表中「移除…」等按钮被拉宽、文字靠右的问题。已安装 2.5.4 第一版的用户可直接升级至 APK `2.5.4-r2` 或 IPK `2.5.4-2`。
 - 修复从路由器首页登录时可能先看到 LuCI 原生系统信息的问题。主题按 LuCI 实际打开的页面判断是否显示仪表盘。
 - 从 `/cgi-bin/luci/`、`/admin`、`/admin/status` 进入概览时，与直接打开概览一样，首屏 HTML 包含 14 张卡片。自定义首页仍按原设置显示。
 
