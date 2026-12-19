@@ -290,6 +290,9 @@ input[type="reset"]:hover, .cbi-button:hover {
 :is(.btn.danger, .cbi-button-remove, .cbi-button-negative):hover,
 .cbi-button-reset:hover { background: var(--action-danger-hover); color: #fff; }
 
+/* OpenClash dashboard buttons set their own background-color and text color. */
+.oc .dashboard-btn { background-image: none; }
+
 /* Keep shimmer on page controls; dialogs retain LuCI's spinner treatment. */
 .spinning:is(button, input, .btn, .cbi-button):where(:not(.modal *)) {
 	background: linear-gradient(110deg, transparent 24%, color-mix(in srgb, var(--primary) 24%, transparent) 50%, transparent 76%)

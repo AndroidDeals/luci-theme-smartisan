@@ -23,6 +23,10 @@ ${card('memory', `<table class="table">${progressRow.repeat(2)}</table>`)}${card
 <div class="cbi-value"><div data-idref="editor"><textarea rows="30"></textarea></div></div>
 <div class="cbi-value"><div class="cbi-value-field"><div data-idref="legacy"><textarea rows="30"></textarea></div></div></div>
 <button id="wait" class="btn">正在备份</button><div class="modal"><button class="btn spinning">等待</button></div>
+<div class="oc" style="--primary-color: #9a4a19; --text-on-primary: white; --btn-primary-hover: #7c3b14">
+<style>.oc .dashboard-btn { background-color: var(--primary-color) !important; color: var(--text-on-primary) !important; }
+.oc .dashboard-btn:hover { background: var(--btn-primary-hover) !important; }</style>
+<button class="dashboard-btn">Metacubexd</button></div>
 </div></main></div></div></body>`;
 
 // Supply only the LuCI APIs needed by the production navigation module.
@@ -127,6 +131,21 @@ ${footer}
         assert.notEqual(await page.locator('.modal button').evaluate(el => getComputedStyle(el).animationName), 'smartisan-button-shimmer');
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.equal(await page.locator('#wait').evaluate(el => getComputedStyle(el).animationName), 'none');
+
+        const openClash = page.getByRole('button', { name: 'Metacubexd' });
+        const background = button => button.evaluate(el => {
+            const style = getComputedStyle(el);
+            return [style.backgroundImage, style.backgroundColor, style.color];
+        });
+        for (const dark of [false, true]) {
+            await page.evaluate(dark => document.documentElement.classList.toggle('dark', dark), dark);
+            await page.mouse.move(0, 0);
+            assert.deepEqual(await background(openClash), ['none', 'rgb(154, 74, 25)', 'rgb(255, 255, 255)']);
+            assert.match((await background(page.locator('#wait')))[0], /^linear-gradient/);
+            await openClash.hover();
+            assert.deepEqual(await background(openClash), ['none', 'rgb(124, 59, 20)', 'rgb(255, 255, 255)']);
+        }
+        await page.evaluate(() => document.documentElement.classList.remove('dark'));
 
         await page.locator('[aria-controls="smartisan-nav-system"]').click();
         const nav = page.locator('#smartisan-nav');
