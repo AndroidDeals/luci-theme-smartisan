@@ -306,16 +306,13 @@ return baseclass.extend({
 		this.renderSidebar(mode);
 		this.renderBreadcrumb(tree);
 
-		/* Tabs for levels below admin/<section>/<page> */
-		var node = tree, url = '';
-		for (var i = 0; i < 3 && node; i++) {
-			node = ui.menu.getChildren(node).filter(function(child) {
-				return child.name === dispatch[i];
-			})[0];
-			url += (url ? '/' : '') + dispatch[i];
+		/* Follow the resolved route in the original tree: getChildren dereferences aliases. */
+		if (dispatch.length >= 3) {
+			var path = dispatch.slice(0, 3);
+			var node = path.reduce(function(parent, name) { return parent?.children?.[name]; }, tree);
+			if (node)
+				this.renderTabMenu(node, path.join('/'), 0);
 		}
-		if (node)
-			this.renderTabMenu(node, url, 0);
 	},
 
 	renderModeMenu: function(modes, activeMode) {
@@ -432,9 +429,7 @@ return baseclass.extend({
 			return;
 
 		for (var i = 0; i < dispatch.length && node; i++) {
-			node = ui.menu.getChildren(node).filter(function(child) {
-				return child.name === dispatch[i];
-			})[0];
+			node = node.children?.[dispatch[i]];
 			if (node && i > 0 && node.title)
 				crumbs.push(_(node.title));
 		}
@@ -456,7 +451,7 @@ return baseclass.extend({
 		var container = document.getElementById('tabmenu'),
 		    children = ui.menu.getChildren(tree),
 		    dispatch = L.env.dispatchpath || [],
-		    activeNode = null;
+			    activeName;
 
 		if (!container || !children.length)
 			return;
@@ -466,7 +461,7 @@ return baseclass.extend({
 		children.forEach(function(child) {
 			var isActive = dispatch[3 + level] === child.name;
 			if (isActive)
-				activeNode = child;
+				activeName = child.name;
 			ul.appendChild(E('li', {
 				'class': 'tabmenu-item-%s%s'.format(child.name, isActive ? ' active' : '')
 			}, E('a', { href: L.url(url, child.name) }, _(child.title))));
@@ -475,7 +470,7 @@ return baseclass.extend({
 		container.appendChild(ul);
 		container.style.display = '';
 
-		if (activeNode)
-			this.renderTabMenu(activeNode, url + '/' + activeNode.name, level + 1);
+		if (activeName)
+			this.renderTabMenu(tree.children[activeName], url + '/' + activeName, level + 1);
 	}
 });

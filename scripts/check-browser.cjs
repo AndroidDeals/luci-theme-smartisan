@@ -16,7 +16,7 @@ const device = ['Hostname', 'Model', 'Firmware Version', 'Uptime', 'Load Average
     `<tr class="tr"><td class="td">${label}</td><td class="td">Device data</td></tr>`).join('');
 const fixture = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <style>${css}</style><body data-page="admin-status-overview"><div class="smartisan-shell">${header}
-<main id="maincontent"><div id="view">
+<main id="maincontent"><div id="tabmenu" style="display:none"></div><div id="view">
 ${card('system', `<table class="table">${device}</table>`)}
 ${card('unsupported', progress).replace('class="cbi-section"', 'class="cbi-section" style="display:none"')}
 ${card('memory', `<table class="table">${progressRow.repeat(2)}</table>`)}${card('storage', progress)}${card('network', 'Network information')}
@@ -174,6 +174,29 @@ ${footer}
         await page.keyboard.press('Escape');
         assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
         assert.equal(await page.locator('.smartisan-inset').evaluate(el => el.inert), false);
+
+        await page.evaluate(() => {
+            L.env.dispatchpath = ['admin', 'services', 'openclash', 'client'];
+            String.prototype.format = function(...values) {
+                return this.replace(/%s/g, () => values.shift());
+            };
+            const client = { title: 'Running status', satisfied: true };
+            const openclash = { title: 'OpenClash', satisfied: true,
+                action: { type: 'alias', path: 'admin/services/openclash/client' }, children: {
+                    client, settings: { title: 'Settings', satisfied: true },
+                    restricted: { title: 'Restricted', satisfied: false }
+                } };
+            const services = { title: 'Services', satisfied: true, children: { openclash } };
+            const tree = { children: { admin: { title: 'Admin', satisfied: true, children: { services } } } };
+            ui.menu.getChildren = node => Object.entries(node.children || {})
+                .filter(([, child]) => child.satisfied && child.title)
+                .map(([name, child]) => child.action?.type === 'alias'
+                    ? { ...child, name, children: client.children } : { ...child, name });
+            navigation.render(tree);
+        });
+        assert.deepEqual(await page.locator('#tabmenu a').allTextContents(), ['Running status', 'Settings']);
+        assert.equal(await page.locator('#tabmenu .active a').getAttribute('href'), '/admin/services/openclash/client');
+        assert.equal(await page.locator('#smartisan-breadcrumb').textContent(), 'Services/OpenClash/Running status');
 
         await page.goto('http://smartisan.test/admin/status/p0?monitor');
         const dashboard = page.locator('.smartisan-monitor');
